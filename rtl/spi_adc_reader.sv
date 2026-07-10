@@ -12,6 +12,8 @@
 // model in the testbench follows the same timing this master assumes, so a
 // passing simulation proves internal consistency, not datasheet fidelity.
 
+`timescale 1ns / 1ps
+
 module spi_adc_reader #(
     parameter int CLK_DIV = 4  // system clocks per SPI half-bit-period
 ) (

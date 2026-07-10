@@ -5,6 +5,8 @@
 //
 // Default CLK_FREQ_HZ matches the Tang Nano 9K's onboard 27 MHz oscillator.
 
+`timescale 1ns / 1ps
+
 module pwm_generator #(
     parameter int CLK_FREQ_HZ = 27_000_000,
     parameter int PWM_FREQ_HZ = 50
