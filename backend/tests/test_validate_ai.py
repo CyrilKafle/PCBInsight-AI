@@ -12,15 +12,16 @@ va = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(va)
 
 
-def test_unknown_model_price_is_unknown_not_zero():
-    assert va.cost_usd({"input_tokens": 1000, "output_tokens": 1000}, "no-such-model") is None
+def test_unknown_price_is_unknown_not_zero(monkeypatch):
+    monkeypatch.delenv("PCBINSIGHT_PRICE_INPUT_PER_MTOK", raising=False)
+    assert va.pricing() is None
+    assert va.cost_usd({"input_tokens": 1000, "output_tokens": 1000}, va.pricing()) is None
     assert va.fmt_cost(None) == "unknown"
 
 
-def test_known_model_price_is_computed():
-    model = next(iter(va.PRICING_PER_MTOK))
-    rates = va.PRICING_PER_MTOK[model]
-    cost = va.cost_usd({"input_tokens": 1_000_000, "output_tokens": 1_000_000}, model)
+def test_known_price_is_computed():
+    rates = va.pricing()  # set by conftest: 2 and 10 USD per million tokens
+    cost = va.cost_usd({"input_tokens": 1_000_000, "output_tokens": 1_000_000}, rates)
     assert cost == pytest.approx(rates["input"] + rates["output"])
 
 
@@ -79,6 +80,12 @@ def test_dry_run_makes_no_api_calls(monkeypatch, capsys):
 
 
 def test_paid_run_refuses_unknown_price_without_override(monkeypatch):
-    monkeypatch.setattr(va, "DEFAULT_MODEL", "no-such-model")
-    with pytest.raises(SystemExit, match="No price entry"):
+    monkeypatch.delenv("PCBINSIGHT_PRICE_OUTPUT_PER_MTOK", raising=False)
+    with pytest.raises(SystemExit, match="No price set"):
+        va.main([])
+
+
+def test_paid_run_refuses_without_a_model(monkeypatch):
+    monkeypatch.delenv("PCBINSIGHT_MODEL", raising=False)
+    with pytest.raises(SystemExit, match="No model set"):
         va.main([])

@@ -1,198 +1,245 @@
 # AI Validation Report
 
-Generated 2026-07-16T02:13:32.626367+00:00 against the configured LLM via `backend/scripts/validate_ai.py`.
-Repo state: commit `20a2000f35c1`, tag `v0.5.0`.
+Generated 2026-12-04T20:19:58.185704+00:00 against the API model set in PCBINSIGHT_MODEL (local setting) via `backend/scripts/validate_ai.py` (report schema 2).
+Repo state: commit `925b51316234`, tag `v1.0.0`.
 
-This is evidence the AI review layer was validated against the real LLM API (not just the dependency-injected fake client used in the unit tests) -- see `backend/scripts/validate_ai.py` for what each check verifies.
+Each review goes through the same citation and completeness checks as the API (one repair attempt, then withhold). "First-attempt unknown IDs" counts invented finding IDs before any repair. Hedging is checked per low-weight finding (rule weight < 0.5) with a word list, so read any "unhedged" result. Passing these checks does not prove every sentence is supported by the findings.
 
-| Board | Score | Issues | Hallucinated citations | Low-conf. hedged | Review cost | Chat cost |
-|---|---:|---:|---:|:---:|---:|---:|
-| example simple_board | 100 | 1 | none | yes | $0.0140 | $0.0091 |
-| example stm32_usb_dev | 98 | 8 | none | yes | $0.0191 | $0.0142 |
-| clean minimal | 100 | 3 | none | yes | $0.0156 | $0.0108 |
-| messy (multi-issue) | 95 | 15 | none | yes | $0.0223 | $0.0175 |
-| weird net names + unicode | 98 | 9 | none | yes | $0.0193 | $0.0141 |
+| Board | Score | Findings | Review | Attempts | Stop reasons | First-attempt unknown IDs | Low-weight hedging | Chat unknown IDs | Cost |
+|---|---:|---:|---|---:|---|---|---|---|---:|
+| example simple_board | 100 | 1 | valid | 1 | end_turn | none | SIG-001: unhedged | none | $0.0143 |
+| example stm32_usb_dev | 97 | 8 | valid | 1 | end_turn | none | RTE-001: hedged, RTE-002: not_mentioned, RTE-003: not_mentioned, RTE-004: not_mentioned, RTE-005: not_mentioned, RTE-006: hedged | none | $0.0225 |
+| zero findings (high_quality_reference) | 100 | 0 | valid | 1 | end_turn | none | n/a | none | $0.0147 |
+| minimal (hand-built) | 100 | 3 | valid | 1 | end_turn | none | PLACE-001: unhedged, RTE-001: hedged, RTE-002: hedged | none | $0.0163 |
+| messy (multi-issue) | 94 | 15 | valid | 1 | end_turn | none | GND-001: unhedged, RTE-001: hedged, RTE-002: not_mentioned, RTE-003: not_mentioned, RTE-004: not_mentioned, RTE-005: not_mentioned, RTE-006: not_mentioned, RTE-007: hedged, SIG-001: unhedged, SIG-002: unhedged | none | $0.0282 |
+| weird net names + unicode | 98 | 9 | valid | 1 | end_turn | none | PLACE-001: unhedged, RTE-001: unhedged, RTE-002: unhedged, RTE-003: unhedged, RTE-004: unhedged, RTE-005: unhedged, SIG-001: unhedged, SIG-002: unhedged | none | $0.0220 |
 
-**Total cost this run:** $0.1560  |  **Boards with hallucinated citations:** 0/5
+**Total cost:** $0.1180 (budget $0.80).  **Reviews:** {'valid': 6, 'repaired': 0, 'withheld': 0}.  **Incomplete calls:** 0.
 
 ## Per-board detail
 
 ### example simple_board
 
-Deterministic: score 100, 1 issues (SIG-001).
+Deterministic: score 100 (formula v2), 1 findings (SIG-001).
 
-**AI review:**
-
-# PCB Design Review Summary — simple_board
-
-## Overall Assessment
-This is a small, simple 2-layer board (50.0mm × 40.0mm, 4 components, 3 nets) that scores very well across all review categories, with an overall score of 100/100. The design shows no critical, high, or medium severity issues. Only a single **low-severity** finding was identified.
-
-## Findings
-
-### SIG-001 — Clock net length (Low severity, Low confidence)
-- **Summary:** The clock net `/SCLK` totals 40.0mm in length.
-- **Explanation:** Longer clock traces increase propagation delay and raise susceptibility to noise pickup and skew relative to other signals.
-- **Principle:** Clock/high-speed net length should stay within the propagation-delay budget for the target frequency.
-- **Suggested fix:** Shorten the route or reposition the source/load components closer together.
-
-**Note on confidence:** This finding has a confidence value of 0.4, which is below the 0.5 threshold — it should be treated as tentative and **manually verified** rather than accepted as certain. Without knowing the actual clock frequency /SCLK operates at, it's not possible to independently confirm whether 40.0mm is actually problematic; the reviewer should check the timing budget for the specific application before acting on this.
-
-## Recurring Themes
-With only one issue reported, there isn't a pattern of recurring problems to analyze. The "most common recommendation" field simply reflects this single finding (shorten the route / reposition components).
-
-## Prioritization
-Given the evidence:
-1. **SIG-001** is the only item requiring attention, and even this is low-severity and low-confidence. There is no urgency indicated by the data.
-2. No other categories (Routing, Power, Manufacturability, Placement, Thermals, Documentation) have flagged issues, and all subscores are at or near maximum (99–100).
-
-## Recommendation
-Based solely on the supplied data, the only actionable recommendation is to review the `/SCLK` net length (SIG-001) and confirm — given the actual target clock frequency — whether 40.0mm falls within an acceptable propagation-delay budget. If confirmed acceptable, no further action is needed. I cannot make additional recommendations, as no other issues were supplied in the evidence.
-
-**Chat -- What is the single most important thing to fix on this board, and why?**
-
-Based on the board digest, this board is in excellent shape overall (score: 100/100), with only **one low-severity issue** identified — and no critical, high, or medium severity issues at all.
-
-**The single issue to address: SIG-001**
-
-- **Summary:** The clock net `/SCLK` has a total routed length of 40.0mm.
-- **Why it matters:** Per the stated principle, clock and high-speed nets should be kept within the propagation-delay budget for their target frequency. A long clock trace increases propagation delay and makes the signal more susceptible to noise pickup and skew relative to other signals.
-- **Suggested fix:** Shorten the route, or reposition the source/load components closer together to reduce the /SCLK trace length.
-
-**Important caveat:** This issue has a **confidence score of 0.4**, which is below the 0.5 threshold — meaning it should be **manually verified** rather than treated as a certain finding. The actual impact depends on the clock frequency being used; without knowing the target frequency's timing budget, it's unclear whether 40.0mm is actually problematic in practice.
-
-Given that this is the only flagged issue on an otherwise clean board, it is by default "the most important thing to fix" simply because it's the only thing flagged — but given its low severity and sub-threshold confidence, it should be treated as a minor, worth-checking item rather than an urgent design flaw.
-
-### example stm32_usb_dev
-
-Deterministic: score 98, 8 issues (DECAP-001, PWR-001, RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, RTE-006).
-
-**AI review:**
-
-## PCB Review Summary — stm32_usb_dev
-
-**Overall score: 98/100** — a strong result. No critical or high-severity issues were found; the deterministic analysis surfaced only 2 medium and 6 low-severity items across a 4-layer, 18-component board.
-
-### Recurring Theme: Possible Dangling Trace Stubs
-Six of the eight findings (RTE-001 through RTE-006) share the identical pattern — a trace endpoint that doesn't clearly terminate at a pad, via, or same-net trace within tolerance. These span several functionally distinct nets: USB differential pair (/USB_DP, /USB_DM), crystal lines (/XTAL_IN, /XTAL_OUT), and SWD programming/debug lines (/SWDIO, /SWCLK).
-
-- All six carry the same low severity and the same **confidence of 0.4**, which is below the 0.5 threshold — **these should be treated as unverified and manually checked**, not as confirmed defects. It's plausible some or all are false positives from endpoint-detection tolerance rather than actual unterminated stubs.
-- If genuine, stubs on /USB_DP and /USB_DM are worth checking first among this group, since USB differential signaling is more sensitive to impedance discontinuities than the crystal or SWD lines, though no signal-integrity issue was actually flagged for these nets (Signal Integrity subscore is 100).
-- The common recommendation across all six is consistent: verify the endpoint lands on a pad, then extend or remove the stub as needed.
-
-### Power Delivery Observations
-Two medium-severity findings, both related to power delivery robustness:
-
-- **PWR-001** (confidence 0.65): the +3V3 rail includes a 0.25mm-wide trace segment, flagged as thin relative to current-carrying needs. This is the higher-confidence item in the batch and warrants attention — widening to at least 0.30mm is the supplied recommendation.
-- **DECAP-001** (confidence 0.5): decoupling capacitor C1 sits 3.2mm from U1 on +3V3, slightly beyond the recommended proximity for effective high-frequency decoupling at the MCU pin. At exactly the 0.5 confidence boundary, this is plausible but should still be confirmed against the actual layout before committing to a fix.
-
-Both findings point to the same rail (+3V3), which aligns with the Power
-
-**Chat -- What is the single most important thing to fix on this board, and why?**
-
-**Most important fix: PWR‑001 – widen the +3V3 power trace (currently 0.25 mm).**
-
-Reasoning:
-- This is one of only two **medium‑severity** issues on the board (the highest severity present — there are no critical or high findings), and it directly affects the **Power** subscore, which at 91 is the second‑lowest category (after Routing at 93).
-- The issue flags a 0.25 mm trace on the +3V3 rail, which the digest notes is
-
-### clean minimal
-
-Deterministic: score 100, 3 issues (PLACE-001, RTE-001, RTE-002).
-
-**AI review:**
+**AI review (valid):**
 
 ## PCB Design Review Summary
 
-**Overall Assessment:** This is a very clean, minimal design — overall score of 100 with only low/info-level findings. No critical, high, or medium severity issues were identified across any category (Routing, Power, Signal Integrity, Manufacturability, Placement, Thermals, Documentation all scored 100, with Routing at 98).
+**Overall Assessment:** This is a small, simple two-layer board (50×40mm, 4 components, 3 nets) with an excellent overall score of 100/100. Only a single low-severity issue was identified, and no critical, high, or medium severity findings were reported.
 
-### Findings
+**Finding: Clock Trace Length (SIG-001)**
 
-**1. Possible dangling trace stubs (RTE-001, RTE-002)**
-Both issues flag trace endpoints on net **N1** that don't clearly terminate at a pad, via, or another trace within tolerance. These are the recurring theme in this review — the only two non-info findings, and both point to the same underlying pattern (unterminated stub endpoints) on the same net, which is also reflected in the "most common recommendation" field: verify each endpoint actually lands on a pad, then extend or remove the stub as needed.
+The only flagged issue is **SIG-001**, a low-severity signal integrity finding noting that the clock net `/SCLK` totals 40.0mm in length. The underlying principle is sound engineering practice — longer clock traces increase propagation delay and raise susceptibility to noise pickup and skew relative to other signals. The suggested fix is to shorten the route or reposition the source/load components closer together.
 
-- Both carry **confidence of 0.4**, which is below the 0.5 threshold — these should be treated as **unverified/manually-checked items**, not confirmed defects. Given the board has only 1 trace and 1 net per the statistics, it's possible these two findings refer to the two ends of that single trace, but that correlation isn't stated explicitly in the data, so I won't assert it as fact.
-- Severity is low in both cases, consistent with the overall Routing subscore of 98 (the only subscore not at 100).
+However, this issue carries a **rule weight of 0.4**, which is below the 0.5 threshold — meaning the rule author considers this check only moderately reliable. This finding should therefore be **manually verified** rather than treated as a confirmed defect. Given that no target frequency or propagation-delay budget is provided in the data, it's not possible to assess from the supplied evidence whether 40.0mm is actually problematic for this specific design's clock speed — on a 50mm board, this trace length may simply reflect normal routing distance rather than a genuine timing risk.
 
-**2. Board area utilization (PLACE-001)**
-Flagged as **info** severity with **low confidence (0.35)** — components reportedly occupy 0% of board footprint area on a 50mm x 40mm board with only 1 passive component and 2mm of total trace length. This suggests a very sparse/minimal layout, possibly a test board or a design with placeholder geometry. Given the low confidence, this should be manually confirmed rather than acted upon — it may simply reflect deliberate margin, a stub/test project, or a data-extraction quirk rather than an actual design inefficiency.
+**Prioritization**
 
-### Prioritization
+There is only one issue to prioritize, and it is low severity. Given:
+- Severity: low
+- Rule weight: 0.4 (below reliability threshold)
+- No other corroborating findings in power, placement, routing, manufacturability, or thermal categories
 
-1. **RTE-001 / RTE-002** — Low severity, low confidence, but should be manually verified first since they are the only actionable routing findings and share the same root cause pattern on net N1.
-2. **PLACE-001** — Info-only, low confidence; worth a quick sanity check but not a priority given severity and lack of supporting detail (no component_kinds breakdown beyond a single passive, no connector or
+I recommend this be treated as a **low-priority item for manual review**, not an urgent fix. A designer should confirm whether 40.0mm exceeds the propagation-delay budget for the actual SCLK frequency in use before taking action.
+
+**No Recurring Themes**
+
+With only one issue reported and all subscores at or near 100, there is insufficient evidence to identify any systemic or recurring design problems across categories. The data does not support broader conclusions about placement, power delivery, thermals, or manufacturability — these all scored perfectly with zero associated issues.
+
+**Note on Scope:** The `input_limitations` field is empty, so no parsing exclusions were flagged for this analysis.
 
 **Chat -- What is the single most important thing to fix on this board, and why?**
 
-Based on the digest, this board is in very good shape overall (score 100/100, no critical/high/medium severity issues). The only findings are:
+The only issue identified is **SIG-001**: the clock net `/SCLK` totals 40.0mm, which is a **low severity** finding with a **rule weight of 0.4** — below 0.5, so it should be manually verified rather than treated as certain.
 
-**Most important item to check: RTE-001 and RTE-002** — both flag a possible dangling/unterminated trace stub on net **N1**. These are the highest-severity issues present (severity: low), and the principle at stake is fundamental: every trace should terminate at a pad, via, or another trace on its net. An unterminated stub could mean either a harmless routing artifact or an actual open connection on N1.
+The concern is that a long clock trace increases propagation delay and makes the net more susceptible to noise pickup and skew relative to other signals. The suggested fix is to shorten the route or reposition the source/loads closer together.
 
-**Caveat:** Both RTE-001 and RTE-002 have confidence of only 0.4 (below the 0.5 threshold), so these should be manually verified rather than treated as confirmed defects — the tool is uncertain whether the trace end truly lands off-pad or whether it's just within its detection tolerance. The suggested fix is the same for both: "Verify this endpoint actually lands on a pad; extend or remove the stub."
+That said, the overall board score is 100, with all subscores at or near perfect (Signal Integrity at 99 due to this single low-severity item), and there are no critical, high, or medium severity issues. So while SIG-001 is technically the "most important" item to address simply because it's the only one flagged, it's a minor, low-confidence concern rather than an urgent defect — worth a manual check on the /SCLK routing, but not something requiring immediate rework.
 
-The only other item, PLACE-001 (unused board area, info severity, confidence 0.35), is lower priority
+### example stm32_usb_dev
+
+Deterministic: score 97 (formula v2), 8 findings (DECAP-001, PWR-001, RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, RTE-006).
+
+**AI review (valid):**
+
+## PCB Design Review — stm32_usb_dev
+
+**Overall:** 97/100. Strong result overall, with Signal Integrity, Manufacturability, Placement, and Thermals all at 100. Only Routing (93) and Power (91) show minor deductions. No critical or high-severity issues were found; the findings are 2 medium and 6 low severity. Documentation was not evaluated.
+
+**Recurring theme — possible dangling trace stubs:** Six low-severity issues (RTE-001 through RTE-006) all flag the same pattern: trace endpoints that don't resolve to a pad, via, or same-net trace within tolerance, on /USB_DP, /USB_DM, /XTAL_IN, /XTAL_OUT, /SWDIO, and /SWCLK. Notably these cluster on the USB differential pair, the crystal, and the SWD programming interface — all sensitive, short, direct-connect nets where a stub is easy to introduce but also easy to miss visually. Since these rules carry a rule_weight of only 0.4, they should be treated as low-confidence and manually verified against the actual pad/via geometry rather than assumed to be real defects — this could simply be a tool tolerance artifact rather than true unterminated stubs.
+
+**Power concerns:** PWR-001 (medium, rule_weight 0.65) flags a 0.25mm trace on +3V3, below the recommended 0.30mm minimum for adequate current capacity — this is a moderately reliable finding and worth widening per the suggested fix. DECAP-001 (medium, rule_weight 0.5) notes C1 sits 3.2mm from U1, slightly beyond the recommended proximity for effective high-frequency decoupling. Since its rule weight is at the 0.5 boundary, this should also be manually confirmed, though the tradeoff it describes (longer loop length vs. decoupling effectiveness) is a well-understood engineering principle.
+
+**Prioritization:**
+1. PWR-001 — moderate confidence, concrete fix (widen trace), address first.
+2. DECAP-001 — borderline confidence, verify placement/loop impedance before committing to a layout change.
+3. RTE-001–006 — low severity and low rule weight; batch-verify endpoints on USB, crystal, and SWD nets, especially since these are functionally critical nets even though the finding confidence is low.
+
+No routing-completeness claims can be made beyond what was parsed; no input_limitations were listed, but the dangling-trace findings should still be confirmed against actual pad geometry before acting on them.
+
+**Chat -- What is the single most important thing to fix on this board, and why?**
+
+Based on the digest, the two medium-severity issues are the most important to address:
+
+1. **PWR-001** (rule weight 0.65, the higher-confidence of the two): The +3V3 power trace is only 0.25mm wide, which is thinner than recommended for reliable current delivery. This can cause IR drop and starve downstream components under load. Suggested fix: widen to at least 0.30mm.
+
+2. **DECAP-001** (rule weight 0.5): C1, the decoupling capacitor for U1, sits 3.2mm away—slightly farther than ideal—lengthening the transient current loop and reducing high-frequency effectiveness.
+
+Of these, I'd prioritize **PWR-001** as the single most important fix, since it has the higher rule weight (0.65 vs 0.5) and directly affects power delivery integrity across the board rather than a more localized high-frequency decoupling concern. Still, since 0.65 isn't extremely high, it's worth manually verifying actual current draw on the +3V3 rail before committing to a specific new trace width.
+
+The six low-severity dangling-trace issues (RTE-001 through RTE-006) all carry a rule weight of 0.4—below the 0.5 threshold—so they should be manually verified rather than treated as confirmed problems.
+
+### zero findings (high_quality_reference)
+
+Deterministic: score 100 (formula v2), 0 findings (none).
+
+**AI review (valid):**
+
+**PCB Design Review Summary**
+
+This review is based on the deterministic analysis provided for board `high_quality_reference` (50.0 × 40.0 mm, 2 layers, 6 components, 3 nets).
+
+**Findings**
+
+No issues were reported — the analysis returned zero findings across all severity levels (critical, high, medium, low, info), and no recurring themes or high-impact categories were identified (`highest_impact_categories` is empty, `most_common_recommendation` is null).
+
+**Scores**
+
+All evaluated subscores are at the maximum (100): Routing, Power, Signal Integrity, Manufacturability, Placement, and Thermals. Overall score is 100. Documentation was not evaluated and should not be assumed to be in good standing — it is explicitly listed as `not_evaluated_subscores`, so no claim can be made about documentation quality one way or the other.
+
+**Board Context**
+
+The board is small and simple: 6 components (1 connector, 1 MCU, 3 capacitors, 1 regulator), 3 nets (including power nets +3V3 and +5V, and ground net GND), only 2 traces totaling 60.1 mm, no vias, and one copper pour. This is a low-complexity design, which is consistent with a clean result — fewer nets and components inherently reduce the surface area for routing, power, or SI problems.
+
+**Limitations**
+
+No `input_limitations` were listed for this analysis, so there's no indication that any part of the design (e.g., curved tracks) was excluded from parsing.
+
+**Assessment and Recommendations**
+
+Since there are no supplied issues, I cannot cite any specific findings, and no rule weights are available to evaluate (so there's nothing here with a rule weight below 0.5 requiring manual verification). Based strictly on the supplied data, there is no evidentiary basis to recommend any design changes — the deterministic checks that were run found no violations.
+
+The only caveat worth flagging is the absence of Documentation evaluation: since this subscore was not evaluated, this review cannot speak to whether documentation (e.g., silkscreen labeling, BOM completeness, assembly notes) meets expectations. If documentation completeness is a project requirement, that should be verified through a separate process, as it falls outside the scope of what was analyzed here.
+
+In summary: for the categories actually evaluated (Routing, Power, Signal Integrity, Manufacturability, Placement, Thermals), the board presents cleanly with no detected issues, consistent with its small size and low net/component count. No further action is indicated by the supplied data.
+
+**Chat -- What is the single most important thing to fix on this board, and why?**
+
+Based on the digest, there is nothing that needs fixing. The analysis found zero issues of any severity (critical, high, medium, low, or info all at 0), and every subscore—Routing, Power, Signal Integrity, Manufacturability, Placement, and Thermals—is 100, giving an overall score of 100. No input_limitations were reported, so this is a complete, reliable analysis rather than a gap in coverage.
+
+This board ("high_quality_reference") appears to be a small, simple 2-layer design (50 x 40 mm, 6 components, 3 nets) with no flagged problems in routing, power delivery, signal integrity, manufacturability, placement, or thermals.
+
+Since there are no issues in the data, I can't point to a specific IID or defect to prioritize fixing. If you have a particular concern (e.g., something not captured by this automated check, like documentation, which is explicitly listed as not_evaluated_subscores), that would need manual review separately, but nothing in the supplied data indicates a required fix.
+
+### minimal (hand-built)
+
+Deterministic: score 100 (formula v2), 3 findings (PLACE-001, RTE-001, RTE-002).
+
+**AI review (valid):**
+
+## PCB Design Review Summary
+
+This is a minimal board (50×40mm, 2-layer, single passive component, 1 net) with an overall score of 100/100. The findings are limited in both number and severity — no critical, high, or medium issues were identified; only two low-severity and one informational item were flagged.
+
+### Routing Findings
+Two possible dangling trace stubs were flagged on net N1 (**RTE-001**, **RTE-002**), both suggesting that trace endpoints may not properly terminate at a pad, via, or another trace. Both carry a **rule weight of 0.4**, which is below the 0.5 threshold — these should be treated as unverified flags requiring manual inspection rather than confirmed defects. Given the board has only a single trace recorded (trace_count: 1) per the statistics, it's worth manually confirming whether these two stub detections correspond to real endpoints on that trace or are artifacts of how the trace was parsed.
+
+### Placement Finding
+**PLACE-001** notes that components occupy 0% of the board footprint area, flagging potential oversizing of the board outline relative to the single passive component placed on it. This also has a **rule weight below 0.5 (0.35)**, so it should likewise be manually verified — it's plausible the extra area is an intentional mounting margin or keep-out zone rather than a design flaw, especially given the board's minimal component count.
+
+### Recurring Themes
+The only recurring theme is in routing: both flagged issues (**RTE-001**, **RTE-002**) concern the same underlying principle — unterminated trace stubs on net N1 — which matches the "most_common_recommendation" to verify endpoint-to-pad connectivity.
+
+### Prioritization
+Given the low severity and sub-0.5 rule weights across all three findings, none represent urgent engineering risk. If prioritizing:
+1. Manually verify the two trace stub findings (**RTE-001**, **RTE-002**) first, since routing continuity issues could affect functionality if real.
+2. Review the board outline sizing (**PLACE-001**) as a lower-priority cost/manufacturability consideration.
+
+### Caveats
+No input limitations were reported, but given the very low rule weights on all three findings and the trivial scale of this board (single component, single net), these results should be considered preliminary flags rather than confirmed defects.
+
+**Chat -- What is the single most important thing to fix on this board, and why?**
+
+Based on the digest, this board has no critical, high, or medium severity issues — only two low-severity items and one informational note.
+
+The most relevant finding is the pair of possible dangling trace ends on net N1 (**RTE-001** and **RTE-002**), both flagged as low severity with a rule weight of 0.4. Since that weight is below 0.5, this should be treated as a hint to manually verify rather than a certain defect. The suggested fix is to check whether each trace endpoint actually lands on a pad, via, or another trace on the same net, and extend or remove the stub if not.
+
+The other finding, **PLACE-001**, notes that components occupy roughly 0% of the board footprint area — but this is purely informational (rule weight 0.35) and likely reflects the board's minimal single-passive design rather than a real problem.
+
+Given the board is otherwise clean (overall score 100, no major subscore issues), the single most important thing to verify is the dangling trace ends on N1 — confirm both endpoints actually terminate at valid pads/vias to ensure the net is fully connected.
 
 ### messy (multi-issue)
 
-Deterministic: score 95, 15 issues (GND-001, GND-002, GND-003, GND-004, GND-005, PWR-001, RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, RTE-006, RTE-007, SIG-001, SIG-002).
+Deterministic: score 94 (formula v2), 15 findings (GND-001, GND-002, GND-003, GND-004, GND-005, PWR-001, RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, RTE-006, RTE-007, SIG-001, SIG-002).
 
-**AI review:**
+**AI review (valid):**
 
-# PCB Design Review Summary
+## PCB Design Review Summary
 
-**Overall Score: 95/100** — a strong result overall, with a single notable weak spot in the Power subscore (74) that pulls down an otherwise clean board (Placement, Thermals, Documentation, Manufacturability all at 100; Signal Integrity at 97).
+**Overall score: 94/100**, with Power as the lowest subscore (74) and the dataset's highest-impact category. No critical or high-severity issues were found; all flagged items are medium or low severity.
 
-## Overall Severity Profile
-No critical or high-severity issues were found. The findings consist entirely of **6 medium** and **9 low** severity items — this is a board with polish work to do, not fundamental flaws.
+### Power/Ground — the dominant theme
+The most consistent and highest-weighted findings concern the power/ground network:
 
-## Recurring Themes
+- **Thin traces on both rails**: 3V3 is routed at 0.25mm (**PWR-001**, weight 0.65) and GND at 0.20mm (**GND-004**, weight 0.55), both below the suggested 0.30mm minimum. GNDA is also thin at 0.25mm (**GND-005**, weight 0.55). These three findings reinforce each other — the whole power/return path appears under-sized for robust current handling.
+- **Missing copper pours**: Neither GND nor GNDA has a pour (**GND-002**, **GND-003**, both weight 0.55), meaning return currents rely entirely on the thin discrete traces above — compounding the trace-width concern rather than being independent issues.
+- **Split ground nets**: GND-001 (weight 0.40) flags two ground nets (GND, GNDA). This may be an intentional analog/digital split, but given the low rule weight, this should be manually verified rested rather than assumed problematic.
 
-### 1. Power/Ground Return-Path Quality (the dominant theme, medium severity)
-This is flagged as the highest-impact category and accounts for most of the medium-severity findings:
-- **Undersized traces**: The 3V3 supply trace is only 0.25mm (**PWR-001**), and both ground traces are thin — GND at 0.20mm (**GND-004**) and GNDA at 0.25mm (**GND-005**). All three findings recommend widening to at least 0.30mm.
-- **Missing copper pours**: Neither GND nor GNDA has a ground pour (**GND-002**, **GND-003**), meaning all return current currently rides on those same thin traces — compounding the width issue above.
-- **Split ground nets**: The board has two separate ground-like nets, GND and GNDA (**GND-001**), which is common for analog/digital isolation but needs to be confirmed as intentional and properly star-tied rather than an accidental fragmentation.
+**Tradeoff**: if the GND/GNDA split is deliberate (e.g., star-tied analog/digital separation), the missing-pour and thin-trace findings should be evaluated per-net rather than fixed generically — widening and pouring both nets without preserving the intended isolation could undermine the original design intent.
 
-These five findings reinforce each other: thin ground traces plus no pour plus a two-ground-net split all point to the same underlying risk — a return path that is higher-impedance and more loop-prone than ideal. I'd treat this cluster as the top priority for follow-up, even though individually each is only medium severity. Note that confidence on **GND-001** (0.4) is below the 0.5 threshold — the "unintentional split" interpretation should be manually verified rather than assumed.
+### Routing — dangling stubs
+Seven low-severity, equal-weight (0.4) findings (**RTE-001** through **RTE-007**) flag possible dangling trace stubs across GND, GNDA, CLK, and 3V3. Given the uniform weight of 0.4, these should be treated as "manually verify" items rather than confirmed defects — geometric endpoint detection can produce false positives near pads.
 
-### 2. Dangling Trace Stubs (low severity, low confidence)
-Seven separate findings (**RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, RTE-006, RTE-007**) flag possible unterminated trace stubs across nets GND, GNDA, CLK, and 3V3. This is also the single most common recommendation across the whole report. **All seven carry only 0.4 confidence
+### Signal Integrity — clock net
+Two low-weight findings on the CLK net: 3 layer transitions (**SIG-001**, weight 0.45) and a 50.0mm total length (**SIG-002**, weight 0.40). Both carry sub-0.5 weights, so flag for manual review rather than firm conclusions about timing margin.
+
+### Prioritization
+1. Verify and widen power/ground trace widths and add pours (**PWR-001**, **GND-002** through **GND-005**) — the most corroborated, highest-weighted cluster.
+2. Confirm intentionality of the GND/GNDA split (**GND-001**) — low weight, needs manual review.
+3. Check the seven dangling-stub candidates (**RTE-001–007**) and the two CLK net findings (**SIG-001**, **SIG-002**) — all sub-0.5 weight, lower priority pending manual verification.
 
 **Chat -- What is the single most important thing to fix on this board, and why?**
 
+Based on the digest, the **Power** subscore is the lowest (74) and is flagged as the highest-impact category, so that's where to focus first.
 
+The most important issue is the combination of **GND-002/GND-003** (no copper pour on either GND or GNDA) along with the thin ground traces **GND-004** (0.20mm) and **GND-005** (0.25mm). Together these mean the board's return paths are confined to narrow discrete traces instead of a low-impedance plane — this raises impedance, increases loop area, and hurts noise immunity right where it matters most for signal integrity (especially with a clock net, CLK, already using multiple vias and a long route per SIG-001/SIG-002).
+
+I'd prioritize adding a ground pour (GND-002, GND-003, rule_weight 0.55 each) and widening the ground traces (GND-004, GND-005, rule_weight 0.55 each), since these are medium-severity and foundational to the whole board's electrical integrity — fixing them helps both the Power and Signal Integrity scores simultaneously.
+
+Also worth checking: **GND-001** (two separate ground nets, GND/GNDA) — confirm this split is intentional, since its rule_weight (0.4) is below 0.5 and should be manually verified rather than treated as certain.
 
 ### weird net names + unicode
 
-Deterministic: score 98, 9 issues (PLACE-001, PWR-001, RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, SIG-001, SIG-002).
+Deterministic: score 98 (formula v2), 9 findings (PLACE-001, PWR-001, RTE-001, RTE-002, RTE-003, RTE-004, RTE-005, SIG-001, SIG-002).
 
-**AI review:**
+**AI review (valid):**
 
-# PCB Design Review Summary
+## PCB Design Review Summary
 
-## Overall Assessment
-This board scores **98/100** overall, indicating a generally clean design. The subscores show Routing (94) and Power (95) as the lowest-scoring categories, with all others at or near maximum. The severity distribution is light: 0 critical, 0 high, 1 medium, 7 low, and 1 info-level finding — no urgent blockers, but a few items warrant verification.
+**Overall score: 98/100** — a clean board with only minor and one medium-severity finding. No critical or high-severity issues were reported.
 
-## Recurring Themes
+### Recurring themes
 
-**1. Dangling trace stubs (5 instances — the dominant pattern)**
-The most common finding by far is a set of possible unterminated trace stubs: **RTE-001, RTE-002** (both on net `<VCC>`), **RTE-003, RTE-004** (both on net `R&D_NET`), and **RTE-005** (on net `信号CLK`). All five share identical logic — a trace end that doesn't clearly land on a pad, via, or same-net trace within tolerance — and all carry the same confidence of 0.4, which is **below the 0.5 threshold**. This means none of these should be treated as confirmed defects; they should be manually verified against the actual pad geometry before any fix is applied. The suggested action for all five is consistent: confirm whether the endpoint truly lands on a pad, and extend or remove the stub if not. Given that this pattern touches all three nets in the design, it's worth a single geometric-tolerance review pass rather than five separate investigations.
+**Dangling trace stubs (routing):** Five separate findings — RTE-001, RTE-002 (net `<VCC>`), RTE-003, RTE-004 (net `R&D_NET`), and RTE-005 (net `信号CLK`) — all flag trace endpoints that don't clearly terminate at a pad, via, or same-net trace. This is the dominant pattern in the data (5 of 9 issues). All carry a rule_weight of 0.4, which is below the 0.5 threshold, so these should be treated as low-confidence and manually verified against the layout rather than assumed to be real defects — they may simply be tolerance artifacts in endpoint detection.
 
-**2. Power delivery margin**
-**PWR-001** flags a 0.25mm trace on the `<VCC>` net as thin for its current-carrying role, recommending a widen to at least 0.30mm (more for high-current rails). This is the only medium-severity issue in the report and, at confidence 0.65, is the most trustworthy finding here — it's the top priority for action.
+**Power trace sizing:** PWR-001 flags a 0.25mm trace on `<VCC>` as thin relative to expected current demands, recommending at least 0.30mm. At rule_weight 0.65, this is the most reliable finding in the set and is the only medium-severity issue — it's the top priority item to actually act on.
 
-**3. Clock net quality**
-Two low-severity findings both concern the `信号CLK` net: **SIG-001** notes it uses 3 vias (layer transitions add inductance/return-path risk), and **SIG-002** notes a total length of 46.0mm (propagation delay/skew risk). These are related facets of the same net's routing and could reasonably be addressed together by re-routing on a single layer with a more direct path. Confidence on both is low (0.45 and 0.4 respectively), so these should also be manually confirmed against actual timing/impedance requirements before committing engineering effort.
+**Clock net quality:** SIG-001 (3 vias on `信号CLK`) and SIG-002 (46.0mm total length on the same net) both point to the clock net as a secondary area of attention — extra layer transitions and trace length both add delay/noise risk. Rule weights are 0.45 and 0.40 respectively, both below 0.5, so these should also be manually confirmed rather than acted on outright.
 
-**4. Board utilization**
-**
+**Board utilization:** PLACE-001 notes components occupy 0% of the board footprint, an info-severity, low-confidence (0.35) observation suggesting the outline may be larger than necessary — but this could be intentional (mounting/keep-out margin) and isn't evidence of a real problem on its own.
+
+### Prioritization
+
+1. **PWR-001** (medium, highest rule_weight) — the one finding worth addressing directly: widen the `<VCC>` trace.
+2. **RTE-001 through RTE-005** (low, weight 0.4) — verify these stub endpoints against the actual pad connections before treating them as defects.
+3. **SIG-001 / SIG-002** (low, weight ≤0.45) — worth a second look at the clock net's via count and length, but not confirmed issues.
+4. **PLACE-001** (info, weight 0.35) — only relevant if board cost/size is a concern; otherwise no action needed.
+
+No documentation subscore was evaluated, and no input limitations were listed for this run.
 
 **Chat -- What is the single most important thing to fix on this board, and why?**
 
-Based on the digest, the single most important thing to fix is **PWR-001**: the power trace on net `<VCC>` is only **0.25mm wide**, which is the sole medium-severity issue on this board (everything else is low or info severity).
+The most important item to address is **PWR-001**: the `<VCC>` power trace is only 0.25mm wide, flagged as medium severity (the highest severity present on this board) with a rule weight of 0.65. A trace this thin limits current-carrying capacity and increases IR drop along the supply path, risking downstream components being starved of power under load. The suggested fix is to widen it to at least 0.30mm (or more, depending on actual current draw).
 
-**Why it matters:** A trace this thin limits current-carrying capacity and increases IR drop along the supply path, which can starve downstream components under load — this is a functional power-integrity risk rather than a cosmetic or minor routing concern. The recommended fix is to widen the trace to at least 0.30mm (more if this is a higher-current rail).
-
-Note: confidence on this finding is 0.65, which is reasonably solid but still worth a quick manual check against your actual current requirements for the `<VCC>` rail before committing to a fix width.
-
-Everything else in the digest (RTE-001 through RTE-005 dangling-stub warnings, SIG-001/SIG-002 clock via-count and length notes, PLACE-001 board utilization) is low-severity or info-level, and several of those carry low confidence (0.4–0.45), so they're secondary and should only be verified after addressing the power trace width.
+This stands out above the other issues since everything else (the dangling trace stubs RTE-001–RTE-005, the clock routing concerns SIG-001/SIG-002, and the placement note PLACE-001) are all low or info severity with similarly modest-to-low rule weights (0.35–0.45), meaning they're less certain and less impactful. PWR-001's 0.65 weight is still below the "high-confidence" threshold, so it's worth manually verifying actual current requirements, but it's the clearest, highest-severity, most actionable fix in this digest.

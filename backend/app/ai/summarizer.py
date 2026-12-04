@@ -27,7 +27,8 @@ _HIGH_IMPACT_MAX = 3
 # 2 = scoring formula v2: unevaluated subscores are listed in
 #     not_evaluated_subscores; score_formula_version is included.
 # 3 = adds input_limitations (what the parser skipped or approximated).
-SCHEMA_VERSION = 3
+# 4 = each issue's hand-set weight is sent as rule_weight (was confidence).
+SCHEMA_VERSION = 4
 
 
 def summarize(board: Board, issues: list[Issue], score: EngineeringScore) -> dict:
@@ -74,7 +75,7 @@ def _issue_dict(issue: Issue) -> dict:
         "id": issue.id,
         "category": issue.category,
         "severity": issue.severity.value,
-        "confidence": issue.confidence,
+        "rule_weight": issue.confidence,
         "summary": issue.summary,
         "explanation": issue.explanation,
         "principle": issue.principle,

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Changed (LLM settings and the live validation run, v1.1 item 7, December 2026)
+- **Local settings only.** The API key, the model ID and its prices are read from the environment or `backend/.env` (gitignored), through `app/settings.py`; `backend/.env.example` lists them with no values. Signing in with `ant auth login` works as an alternative to an API key. The repository no longer names a model.
+- **Live validation run done** (`reports/ai_validation.md`). A first run showed the length limits were too low: 11 calls stopped at `max_tokens`, so 2 reviews were withheld and 3 needed a repair. Review and chat limits were raised (800 to 2000 and 500 to 1000 tokens) and both prompts now ask for a length. The rerun: 6 of 6 reviews valid on the first attempt, 0 incomplete calls, 0 invented finding IDs in reviews or chat answers. Both runs together cost $0.29.
+- The digest sends each finding's weight as `rule_weight` (schema 4), and the prompts tell the model it is a hand-set number, not a probability. The model's text still uses "low-confidence" as a plain phrase in places; it is shown verbatim.
+- The try-it demo now carries text from this run, so the older-score notice is gone.
+
 ### Changed (P2 usability and one visual style, December 2026)
 - **One coverage wording everywhere.** `backend/app/reports/coverage.py` holds the N/A label and the list of known limits. The HTML report, the try-it demo, the PDF and the dashboard (through a new `known_limits` field on `/api/review`) all show the same text. `tests/test_coverage_wording.py` checks each surface.
 - **Viewer accuracy check against known geometry.** `tests/test_viewer_geometry.py` builds a board with hand-chosen coordinates (outline at (100, 50), parts rotated 90 and 37 degrees, a trace, a via, a pour) and checks that the board map draws each item at the expected position and that the dashboard payload keeps the raw file coordinates.

@@ -31,9 +31,10 @@ Usage
       python backend/scripts/validate_ai.py --budget-usd 1.00
 
   The run stops before starting a board if the money already spent plus a
-  projection for that board would pass --budget-usd. If the model's price is
-  not in PRICING_PER_MTOK the paid run refuses to start unless
-  --allow-unknown-price is given.
+  projection for that board would pass --budget-usd. The model ID and its
+  prices come from PCBINSIGHT_MODEL and PCBINSIGHT_PRICE_*_PER_MTOK in the
+  environment or backend/.env (see app/settings.py); with no prices set the
+  paid run refuses to start unless --allow-unknown-price is given.
 
 Exit code is non-zero if any review was withheld, any chat answer cited an
 unknown ID, or the budget stopped the run early.
@@ -71,12 +72,12 @@ from app.ai.review import (  # noqa: E402
     _MAX_ANSWER_TOKENS,
     _MAX_REVIEW_TOKENS,
     _NORMAL_STOP_REASONS,
-    DEFAULT_MODEL,
     answer_question,
     find_unsupported_citations,
     generate_checked_review,
 )
 from app.ai.summarizer import summarize  # noqa: E402
+from app.settings import api_model, api_prices  # noqa: E402
 from app.analysis import run_all_checks  # noqa: E402
 from app.analysis.scoring import score as compute_score  # noqa: E402
 from app.parser.kicad_project import find_project_files, parse_board  # noqa: E402
@@ -91,20 +92,21 @@ HEDGE_WORDS = (
 )
 CHAT_QUESTION = "What is the single most important thing to fix on this board, and why?"
 
-# Standard per-MTok USD prices (first-party API, checked 2026-12-04). Check them
-# against the provider's current price list before a paid run; a model missing
-# here reports cost as unknown.
-PRICING_PER_MTOK = {
-    "api-model": {"input": 2.00, "output": 10.00},
-}
+# The report names the model only by this label: the model ID stays in the
+# local settings, not in the committed report.
+MODEL_LABEL = "the API model set in PCBINSIGHT_MODEL (local setting)"
+
+
+def pricing() -> dict[str, float] | None:
+    """USD per million tokens for the configured model, from local settings."""
+    return api_prices()
 
 
 # --- pure helpers (unit-tested in tests/test_validate_ai.py) -------------------------
 
 
-def cost_usd(usage: dict, model: str) -> float | None:
-    """Cost of one call, or None when the model has no price entry."""
-    rates = PRICING_PER_MTOK.get(model)
+def cost_usd(usage: dict, rates: dict[str, float] | None) -> float | None:
+    """Cost of one call, or None when no price is known."""
     if rates is None:
         return None
     return (usage["input_tokens"] / 1_000_000) * rates["input"] + (usage["output_tokens"] / 1_000_000) * rates["output"]
@@ -249,9 +251,9 @@ def check_board(label: str, board) -> dict:
     print(f"\n--- CHAT Q: {CHAT_QUESTION}\n{answer}")
     print(f"  chat unknown IDs: {chat_unknown or 'none'}  stop reason: {chat_meta.get('stop_reason')}")
 
-    review_cost = cost_usd(review.usage, DEFAULT_MODEL)
+    review_cost = cost_usd(review.usage, pricing())
     chat_usage = {"input_tokens": chat_meta["input_tokens"], "output_tokens": chat_meta["output_tokens"]}
-    chat_cost = cost_usd(chat_usage, DEFAULT_MODEL)
+    chat_cost = cost_usd(chat_usage, pricing())
     return {
         "label": label,
         "board_name": board.name,
@@ -307,10 +309,10 @@ def write_reports(results: list[dict], stopped_early: bool, budget: float) -> No
     payload = {
         "schema_version": REPORT_SCHEMA_VERSION,
         "generated_at": timestamp,
-        "model": DEFAULT_MODEL,
+        "model": MODEL_LABEL,
         "git_commit": _git("rev-parse", "HEAD"),
         "git_tag": _git("describe", "--tags", "--abbrev=0"),
-        "pricing_per_mtok_usd": PRICING_PER_MTOK.get(DEFAULT_MODEL),
+        "pricing_per_mtok_usd": pricing(),
         "budget_usd": budget,
         "stopped_early_by_budget": stopped_early,
         "boards": results,
@@ -333,7 +335,7 @@ def write_reports(results: list[dict], stopped_early: bool, budget: float) -> No
     lines = [
         "# AI Validation Report",
         "",
-        f"Generated {timestamp} against `{DEFAULT_MODEL}` via `backend/scripts/validate_ai.py` (report schema {REPORT_SCHEMA_VERSION}).",
+        f"Generated {timestamp} against {MODEL_LABEL} via `backend/scripts/validate_ai.py` (report schema {REPORT_SCHEMA_VERSION}).",
         f"Repo state: commit `{(payload['git_commit'] or 'unknown')[:12]}`"
         + (f", tag `{payload['git_tag']}`" if payload["git_tag"] else "")
         + ".",
@@ -389,8 +391,8 @@ def write_reports(results: list[dict], stopped_early: bool, budget: float) -> No
 
 def dry_run() -> int:
     """Plan and estimate a paid run without calling the API or needing a key."""
-    rates = PRICING_PER_MTOK.get(DEFAULT_MODEL)
-    print(f"model {DEFAULT_MODEL}; price per MTok: {rates or 'UNKNOWN'}")
+    rates = pricing()
+    print(f"model: {'set' if api_model() else 'NOT SET'} (PCBINSIGHT_MODEL); price per MTok: {rates or 'UNKNOWN'}")
     total_low = total_high = 0.0
     for label, board in boards():
         issues = run_all_checks(board)
@@ -400,7 +402,7 @@ def dry_run() -> int:
         # low: one review call + chat, typical output; high: review repaired (2 calls) + chat, max output
         low = {"input_tokens": review_in + chat_in, "output_tokens": 500 + 250}
         high = {"input_tokens": 2 * review_in + 200 + chat_in, "output_tokens": 2 * _MAX_REVIEW_TOKENS + _MAX_ANSWER_TOKENS}
-        lo, hi = cost_usd(low, DEFAULT_MODEL), cost_usd(high, DEFAULT_MODEL)
+        lo, hi = cost_usd(low, rates), cost_usd(high, rates)
         print(f"  {label:42} findings={len(issues):<3} est. input~{review_in} tok  calls 2-3  cost {fmt_cost(lo)} to {fmt_cost(hi)}")
         if lo is not None:
             total_low += lo
@@ -408,16 +410,6 @@ def dry_run() -> int:
     if rates:
         print(f"estimated total: ${total_low:.2f} to ${total_high:.2f} (token counts are estimates, ~4 chars/token)")
     return 0
-
-
-def _load_key_from_env_file() -> None:
-    env_path = BACKEND / ".env"
-    if env_path.exists():
-        for line in env_path.read_text(encoding="utf-8-sig").splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -431,9 +423,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         return dry_run()
 
-    if PRICING_PER_MTOK.get(DEFAULT_MODEL) is None and not args.allow_unknown_price:
-        sys.exit(f"No price entry for {DEFAULT_MODEL}; cost would be unknown. Add it or pass --allow-unknown-price.")
-    _load_key_from_env_file()
+    if not api_model():
+        sys.exit("No model set: put PCBINSIGHT_MODEL in the environment or backend/.env. Aborting.")
+    if pricing() is None and not args.allow_unknown_price:
+        sys.exit("No price set (PCBINSIGHT_PRICE_*_PER_MTOK); cost would be unknown. Set them or pass --allow-unknown-price.")
     from app.ai.review import has_credentials
 
     if not has_credentials():

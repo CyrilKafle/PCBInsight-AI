@@ -77,10 +77,11 @@ def test_generate_review_without_client_or_api_key_raises(monkeypatch):
         generate_review(_DIGEST)
 
 
-def test_system_prompt_requires_evidence_and_confidence_hedging():
+def test_system_prompt_requires_evidence_and_rule_weight_hedging():
     assert "directly supported by at least one supplied issue" in REVIEW_SYSTEM_PROMPT
-    assert "confidence" in REVIEW_SYSTEM_PROMPT.lower()
-    assert "confidence" in CHAT_SYSTEM_PROMPT.lower()
+    for prompt in (REVIEW_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT):
+        assert "rule_weight" in prompt and "below 0.5" in prompt
+        assert "never confidence" in prompt
 
 
 def test_find_unsupported_citations_flags_hallucinated_id():

@@ -20,3 +20,8 @@ def _no_real_anthropic_credentials(monkeypatch, tmp_path):
     home.mkdir()
     for name in ("APPDATA", "HOME", "USERPROFILE", "XDG_CONFIG_HOME"):
         monkeypatch.setenv(name, str(home))
+    # Never read the real backend/.env, and use a placeholder model and prices.
+    monkeypatch.setenv("PCBINSIGHT_ENV_FILE", str(tmp_path / "no-such.env"))
+    monkeypatch.setenv("PCBINSIGHT_MODEL", "test-model")
+    monkeypatch.setenv("PCBINSIGHT_PRICE_INPUT_PER_MTOK", "2")
+    monkeypatch.setenv("PCBINSIGHT_PRICE_OUTPUT_PER_MTOK", "10")

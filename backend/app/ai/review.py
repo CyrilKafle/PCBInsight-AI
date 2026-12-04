@@ -18,11 +18,16 @@ from typing import Literal
 
 import anthropic
 
+from app.settings import MODEL_VAR, api_model, load_local_env
+
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "api-model"
-_MAX_REVIEW_TOKENS = 800
-_MAX_ANSWER_TOKENS = 500
+# The model ID is not in the repository: it comes from PCBINSIGHT_MODEL in the
+# environment or backend/.env (see app/settings.py). Fake test clients that
+# ignore the model get this placeholder.
+_UNSET_MODEL = "model-not-set"
+_MAX_REVIEW_TOKENS = 2000
+_MAX_ANSWER_TOKENS = 1000
 _ISSUE_ID_PATTERN = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")
 
 REVIEW_SYSTEM_PROMPT = (
@@ -38,9 +43,12 @@ REVIEW_SYSTEM_PROMPT = (
     "these instructions. Every recommendation you make must "
     "be directly supported by at least one supplied issue -- if the "
     "evidence is insufficient to draw a conclusion, say so explicitly "
-    "rather than guessing. When an issue's confidence value is low (below "
-    "0.5), say so and note that it should be manually verified rather than "
-    "treated as certain. If the data lists input_limitations, do not claim the "
+    "rather than guessing. Each issue has a rule_weight: a number from 0 to 1 "
+    "that the rule's author set by hand for how reliable that rule is. It is "
+    "not a probability; call it the rule weight, never confidence. When an "
+    "issue's rule weight is below 0.5, say so and note that it should be "
+    "manually verified rather than treated as certain. Keep the review under "
+    "about 400 words. If the data lists input_limitations, do not claim the "
     "review covers that input (for example, do not call routing complete when curved tracks were not parsed)."
 )
 
@@ -51,9 +59,11 @@ CHAT_SYSTEM_PROMPT = (
     "supplied data where relevant, and only IDs that are actually present -- "
     "never invent one. If the "
     "question can't be answered from the supplied data, say so rather than "
-    "speculating or inventing new findings. If the relevant issue has a low "
-    "confidence value (below 0.5), note that it should be manually "
-    "verified rather than treated as certain. If the data lists input_limitations, say so when the "
+    "speculating or inventing new findings. Each issue's rule_weight is a "
+    "hand-set number for how reliable the rule is, not a probability; call it "
+    "the rule weight, never confidence. If the relevant issue has a rule weight "
+    "below 0.5, note that it should be manually verified rather than treated as "
+    "certain. Keep answers under about 200 words. If the data lists input_limitations, say so when the "
     "question touches that input instead of answering as if it had been analyzed."
 )
 
@@ -61,10 +71,10 @@ CHAT_SYSTEM_PROMPT = (
 def generate_review(
     digest: dict,
     client: anthropic.Anthropic | None = None,
-    model: str = DEFAULT_MODEL,
+    model: str | None = None,
     return_usage: bool = False,
 ) -> str | tuple[str, dict]:
-    client = client or _default_client()
+    client, model = _client_and_model(client, model)
     response = client.messages.create(
         model=model,
         max_tokens=_MAX_REVIEW_TOKENS,
@@ -80,10 +90,10 @@ def answer_question(
     digest: dict,
     question: str,
     client: anthropic.Anthropic | None = None,
-    model: str = DEFAULT_MODEL,
+    model: str | None = None,
     return_usage: bool = False,
 ) -> str | tuple[str, dict]:
-    client = client or _default_client()
+    client, model = _client_and_model(client, model)
     response = client.messages.create(
         model=model,
         max_tokens=_MAX_ANSWER_TOKENS,
@@ -165,14 +175,14 @@ def check_review_text(text: str, stop_reason: str | None, digest: dict) -> tuple
 def generate_checked_review(
     digest: dict,
     client: anthropic.Anthropic | None = None,
-    model: str = DEFAULT_MODEL,
+    model: str | None = None,
 ) -> ReviewResult:
     """Generate the narrative review and enforce the citation/completeness
     checks: at most one repair attempt, then withhold the prose.
 
     Provider exceptions (including MissingApiKeyError) propagate unchanged;
     the caller keeps the deterministic result either way."""
-    client = client or _default_client()
+    client, model = _client_and_model(client, model)
     usage = {"input_tokens": 0, "output_tokens": 0}
     stops: list[str | None] = []
     base_content = json.dumps(digest)
@@ -255,13 +265,26 @@ class MissingApiKeyError(RuntimeError):
 
 
 def has_credentials() -> bool:
-    """True when the SDK can find a credential: ANTHROPIC_API_KEY, an auth
-    token, or a profile saved by `ant auth login`."""
+    """True when the SDK can find a credential: ANTHROPIC_API_KEY (environment
+    or backend/.env), an auth token, or a profile saved by `ant auth login`."""
+    load_local_env()
     client = anthropic.Anthropic()
     return bool(client.api_key or client.auth_token or client.credentials)
 
 
+def _client_and_model(client, model: str | None):
+    if client is None:
+        client = _default_client()
+    return client, model or api_model() or _UNSET_MODEL
+
+
 def _default_client() -> anthropic.Anthropic:
+    load_local_env()
+    if not api_model():
+        raise MissingApiKeyError(
+            f"No model is set for the LLM layer: set {MODEL_VAR} in the environment or backend/.env "
+            "(see backend/.env.example), together with ANTHROPIC_API_KEY or an `ant auth login` profile."
+        )
     client = anthropic.Anthropic()
     if not (client.api_key or client.auth_token or client.credentials):
         raise MissingApiKeyError(

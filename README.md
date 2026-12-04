@@ -92,7 +92,8 @@ python -m app.cli review ../examples/simple_board
 # Every board in a folder -> reports/<board>/report.html plus reports/summary.html
 python -m app.cli review path/to/boards/ --out reports/
 
-# Also write the optional LLM explanation (needs `ant auth login` or ANTHROPIC_API_KEY)
+# Also write the optional LLM explanation. First copy backend/.env.example to
+# backend/.env and fill it in (API key or `ant auth login`, model ID). .env is never committed.
 python -m app.cli review ../examples/simple_board --ai
 
 # Install as a `pcbinsight` command
