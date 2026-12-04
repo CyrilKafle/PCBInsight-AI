@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { askQuestion } from "../api";
 import type { ReviewResponse } from "../types";
+import { Markdown } from "./Markdown";
 
 // One turn in the conversation. History lives here in component state for the
 // current browser session only -- the backend chat endpoint is stateless and
@@ -76,7 +77,8 @@ export function ChatPanel({ result }: { result: ReviewResponse }) {
             <div key={index} className={turn.role === "user" ? "flex justify-end" : "flex justify-start"}>
               <div
                 className={
-                  "max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm " +
+                  "max-w-[85%] rounded-lg px-3 py-2 text-sm " +
+                  (turn.role === "assistant" && !turn.isError ? "" : "whitespace-pre-wrap ") +
                   (turn.role === "user"
                     ? "bg-neutral-100 text-neutral-950"
                     : turn.isError
@@ -84,7 +86,7 @@ export function ChatPanel({ result }: { result: ReviewResponse }) {
                       : "bg-neutral-800 text-neutral-200")
                 }
               >
-                {turn.text}
+                {turn.role === "assistant" && !turn.isError ? <Markdown source={turn.text} /> : turn.text}
               </div>
             </div>
           ))
