@@ -1,4 +1,4 @@
-fastapi>=0.115
+fastapi>=0.115,<0.140  # 0.165 + opentelemetry 1.46 breaks TestClient (get_logger TypeError), Dec 2026
 uvicorn[standard]>=0.34
 pydantic>=2.9
 python-multipart>=0.0.12
