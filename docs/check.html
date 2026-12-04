@@ -271,6 +271,14 @@ details.more ul{color:var(--muted);font-size:14px}
   });
   var params = new URLSearchParams(location.search);
   if (params.get("example") && /^[a-z0-9_]+$/.test(params.get("example"))) runExample(params.get("example"));
+  // A file chosen on the home page is handed over through this tab's sessionStorage (never sent anywhere).
+  if (params.get("from") === "home") {
+    try {
+      var handed = JSON.parse(sessionStorage.getItem("pcbinsight-upload") || "null");
+      sessionStorage.removeItem("pcbinsight-upload");
+      if (handed && handed.name && typeof handed.text === "string") run([new File([handed.text], handed.name)]);
+    } catch (err) { /* storage unavailable: the user can drop the file here instead */ }
+  }
 })();
 </script>
 </body>

@@ -45,5 +45,238 @@
   "Only the .kicad_pcb layout is analyzed. Schematics, netlists, pad shapes and copper arcs are not read; see the input notes for anything skipped on this board."
  ],
  "na_sentence": "Areas with no checks show N/A and are left out of the overall score.",
- "low_weight_line": 0.5
+ "low_weight_line": 0.5,
+ "corpus": [
+  {
+   "board": "flawed_reference",
+   "score": 81,
+   "findings": 24,
+   "severity": {
+    "medium": 13,
+    "low": 6,
+    "high": 5
+   },
+   "categories": {
+    "routing": 6,
+    "power": 3,
+    "ground": 5,
+    "decoupling": 3,
+    "manufacturability": 4,
+    "thermal": 1,
+    "signal_integrity": 2
+   },
+   "layers": 2,
+   "components": 4,
+   "on_site": true
+  },
+  {
+   "board": "high_quality_reference",
+   "score": 100,
+   "findings": 0,
+   "severity": {},
+   "categories": {},
+   "layers": 2,
+   "components": 6,
+   "on_site": true
+  },
+  {
+   "board": "manufacturing_reference",
+   "score": 94,
+   "findings": 6,
+   "severity": {
+    "medium": 1,
+    "info": 1,
+    "high": 3,
+    "low": 1
+   },
+   "categories": {
+    "routing": 1,
+    "placement": 1,
+    "manufacturability": 4
+   },
+   "layers": 2,
+   "components": 3,
+   "on_site": true
+  },
+  {
+   "board": "mixed_realistic_board",
+   "score": 97,
+   "findings": 4,
+   "severity": {
+    "low": 2,
+    "medium": 1,
+    "high": 1
+   },
+   "categories": {
+    "routing": 1,
+    "decoupling": 1,
+    "manufacturability": 1,
+    "signal_integrity": 1
+   },
+   "layers": 2,
+   "components": 6,
+   "on_site": true
+  },
+  {
+   "board": "parser_edge_cases",
+   "score": 98,
+   "findings": 3,
+   "severity": {
+    "low": 1,
+    "medium": 1,
+    "high": 1
+   },
+   "categories": {
+    "routing": 1,
+    "ground": 1,
+    "decoupling": 1
+   },
+   "layers": 2,
+   "components": 3,
+   "on_site": true
+  },
+  {
+   "board": "power_supply_board",
+   "score": 96,
+   "findings": 5,
+   "severity": {
+    "medium": 4,
+    "high": 1
+   },
+   "categories": {
+    "power": 1,
+    "ground": 1,
+    "decoupling": 2,
+    "thermal": 1
+   },
+   "layers": 2,
+   "components": 5,
+   "on_site": true
+  },
+  {
+   "board": "rf_clock_board",
+   "score": 98,
+   "findings": 7,
+   "severity": {
+    "low": 5,
+    "medium": 2
+   },
+   "categories": {
+    "routing": 1,
+    "differential_pairs": 3,
+    "signal_integrity": 3
+   },
+   "layers": 2,
+   "components": 3,
+   "on_site": true
+  },
+  {
+   "board": "simple_board",
+   "score": 100,
+   "findings": 1,
+   "severity": {
+    "low": 1
+   },
+   "categories": {
+    "signal_integrity": 1
+   },
+   "layers": 2,
+   "components": 4,
+   "on_site": true
+  },
+  {
+   "board": "stm32_usb_dev",
+   "score": 97,
+   "findings": 8,
+   "severity": {
+    "low": 6,
+    "medium": 2
+   },
+   "categories": {
+    "routing": 6,
+    "power": 1,
+    "decoupling": 1
+   },
+   "layers": 4,
+   "components": 18,
+   "on_site": true
+  },
+  {
+   "board": "thermal_reference",
+   "score": 98,
+   "findings": 3,
+   "severity": {
+    "medium": 3
+   },
+   "categories": {
+    "thermal": 3
+   },
+   "layers": 2,
+   "components": 5,
+   "on_site": true
+  }
+ ],
+ "ai_runs": [
+  {
+   "run": "Run 1",
+   "valid": 1,
+   "repaired": 3,
+   "withheld": 2,
+   "incomplete_calls": 11,
+   "invented_ids": 0,
+   "cost_usd": 0.1742,
+   "note": "review limit 800 tokens, chat 500"
+  },
+  {
+   "run": "Run 2",
+   "valid": 6,
+   "repaired": 0,
+   "withheld": 0,
+   "incomplete_calls": 0,
+   "invented_ids": 0,
+   "cost_usd": 0.118,
+   "note": "limits raised to 2000 and 1000, prompts ask for a length"
+  }
+ ],
+ "category_cards": [
+  {
+   "key": "routing",
+   "board": "stm32_usb_dev",
+   "categories": [
+    "routing"
+   ]
+  },
+  {
+   "key": "power",
+   "board": "power_supply_board",
+   "categories": [
+    "decoupling",
+    "ground",
+    "power"
+   ]
+  },
+  {
+   "key": "signal",
+   "board": "rf_clock_board",
+   "categories": [
+    "differential_pairs",
+    "signal_integrity"
+   ]
+  },
+  {
+   "key": "thermal",
+   "board": "thermal_reference",
+   "categories": [
+    "placement",
+    "thermal"
+   ]
+  },
+  {
+   "key": "manufacturing",
+   "board": "manufacturing_reference",
+   "categories": [
+    "manufacturability"
+   ]
+  }
+ ]
 }

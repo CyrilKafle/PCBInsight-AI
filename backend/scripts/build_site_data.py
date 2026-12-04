@@ -24,11 +24,13 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
 sys.path.insert(0, str(BACKEND))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.analysis import _CATEGORY_PREFIX, _CHECK_MODULES, run_all_checks  # noqa: E402
 from app.analysis.scoring import EVALUATED_SUBSCORES, deduction, score as compute_score, severity_points, subscore_for  # noqa: E402
 from app.ai.summarizer import summarize  # noqa: E402
 from app.parser.kicad_project import find_project_files, parse_board  # noqa: E402
+from site_visuals import board_svg, severity_mix  # noqa: E402
 
 DOCS = REPO / "docs"
 ENGINE_ZIP = DOCS / "engine" / "pcbinsight-engine.zip"
@@ -36,6 +38,25 @@ EXAMPLES_OUT = DOCS / "engine" / "examples"
 CHECKS_JSON = DOCS / "data" / "checks.json"
 PIPELINE_JSON = DOCS / "data" / "pipeline.json"
 SITE_JSON = DOCS / "data" / "site.json"
+BOARD_IMAGES = DOCS / "images" / "boards"
+
+# Category cards on the landing page: the corpus board that shows each one best.
+CATEGORY_CARDS = [
+    ("routing", "stm32_usb_dev", {"routing"}),
+    ("power", "power_supply_board", {"power", "ground", "decoupling"}),
+    ("signal", "rf_clock_board", {"signal_integrity", "differential_pairs"}),
+    ("thermal", "thermal_reference", {"thermal", "placement"}),
+    ("manufacturing", "manufacturing_reference", {"manufacturability"}),
+]
+
+# The two live AI validation runs of 4 Dec 2026 (reports/ai_validation.md holds
+# the latest; run 1 is described in CHANGELOG.md). Recorded here for the chart.
+AI_RUN_HISTORY = [
+    {"run": "Run 1", "valid": 1, "repaired": 3, "withheld": 2, "incomplete_calls": 11, "invented_ids": 0, "cost_usd": 0.1742,
+     "note": "review limit 800 tokens, chat 500"},
+    {"run": "Run 2", "valid": 6, "repaired": 0, "withheld": 0, "incomplete_calls": 0, "invented_ids": 0, "cost_usd": 0.1180,
+     "note": "limits raised to 2000 and 1000, prompts ask for a length"},
+]
 
 # Engine files the browser needs: parser, models, checks, scoring and the HTML
 # report. Not the API server, the CLI, the PDF writer or the LLM client.
@@ -47,7 +68,7 @@ ENGINE_FILES = [
     "app/reports/html_report.py", "app/reports/interactive_report.py",
 ] + sorted(f"app/analysis/{p.name}" for p in (BACKEND / "app" / "analysis").glob("*.py"))
 
-SITE_EXAMPLES = ["stm32_usb_dev", "flawed_reference", "mixed_realistic_board", "high_quality_reference"]
+SITE_EXAMPLES = sorted(p.name for p in (REPO / "examples").iterdir() if p.is_dir())
 PIPELINE_BOARD = "stm32_usb_dev"
 CATEGORY_LABELS = {
     "routing": "Routing", "power": "Power", "ground": "Ground", "differential_pairs": "Differential pairs",
@@ -280,6 +301,37 @@ def pipeline() -> dict:
     }
 
 
+def _corpus() -> list[tuple[str, object, list]]:
+    out = []
+    for d in sorted(p for p in (REPO / "examples").iterdir() if p.is_dir()):
+        board = parse_board(find_project_files(d)["pcb"], d)
+        out.append((d.name, board, run_all_checks(board)))
+    return out
+
+
+def corpus_summary(corpus) -> list[dict]:
+    rows = []
+    for name, board, issues in corpus:
+        cats: dict[str, int] = {}
+        for i in issues:
+            cats[i.category] = cats.get(i.category, 0) + 1
+        rows.append({
+            "board": name, "score": compute_score(issues).overall, "findings": len(issues),
+            "severity": severity_mix(issues), "categories": cats, "layers": board.layer_count,
+            "components": len(board.components), "on_site": name in SITE_EXAMPLES,
+        })
+    return rows
+
+
+def board_images(corpus) -> dict[Path, bytes]:
+    by_name = {name: (board, issues) for name, board, issues in corpus}
+    files = {BOARD_IMAGES / f"{name}.svg": board_svg(board, issues).encode("utf-8") for name, board, issues in corpus}
+    for key, name, cats in CATEGORY_CARDS:
+        board, issues = by_name[name]
+        files[BOARD_IMAGES / f"card-{key}.svg"] = board_svg(board, issues, highlight=cats).encode("utf-8")
+    return files
+
+
 def site_facts() -> dict:
     from app.models.issue import Severity
     from app.reports.coverage import KNOWN_LIMITS, NA_SENTENCE
@@ -293,6 +345,9 @@ def site_facts() -> dict:
         "known_limits": list(KNOWN_LIMITS),
         "na_sentence": NA_SENTENCE,
         "low_weight_line": _CONFIDENCE_FLOOR,
+        "corpus": corpus_summary(_corpus()),
+        "ai_runs": AI_RUN_HISTORY,
+        "category_cards": [{"key": k, "board": b, "categories": sorted(c)} for k, b, c in CATEGORY_CARDS],
     }
 
 
@@ -309,6 +364,7 @@ def outputs() -> dict[Path, bytes]:
     }
     for name, data in example_files().items():
         files[EXAMPLES_OUT / name] = data
+    files.update(board_images(_corpus()))
     return files
 
 
