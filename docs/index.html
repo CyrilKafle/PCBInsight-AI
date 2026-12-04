@@ -148,12 +148,12 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     <div class="grid g4">
       <div class="card kpi"><div class="v">28</div><div class="l">deterministic checks</div></div>
       <div class="card kpi"><div class="v">9</div><div class="l">check categories</div></div>
-      <div class="card kpi"><div class="v">186</div><div class="l">backend tests, all passing</div></div>
+      <div class="card kpi"><div class="v">256</div><div class="l">backend tests, all passing</div></div>
       <div class="card kpi"><div class="v">10</div><div class="l">boards in the test corpus</div></div>
     </div>
     <h2>What you get</h2>
     <div class="grid g3">
-      <div class="card"><h3>Findings</h3><p class="sub">Each problem comes with a severity, a confidence value, the engineering principle behind it, and a suggested fix.</p></div>
+      <div class="card"><h3>Findings</h3><p class="sub">Each problem comes with a severity, a rule weight, the engineering principle behind it, and a suggested fix.</p></div>
       <div class="card"><h3>A score you can check</h3><p class="sub">Six evaluated areas, each scored from the findings. The report lists every deduction, so the math can be followed by hand.</p></div>
       <div class="card"><h3>Reports</h3><p class="sub">A local dashboard with a board view, a self-contained HTML report, and a PDF export.</p></div>
     </div>
@@ -165,9 +165,9 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     <p class="lead">Most "AI PCB review" tools hand a design to a language model and let it guess. I wanted the opposite: ordinary engineering checks find the problems, and the AI is only allowed to explain them.</p>
     <div class="grid g2">
       <div class="card"><h3>Checks decide</h3><p class="sub">Every finding comes from a named check with a documented threshold. There is no machine learning in the analysis, and the same board always gives the same result.</p></div>
-      <div class="card"><h3>The score is plain arithmetic</h3><p class="sub">Each finding takes points off its area (severity × confidence). Areas with no checks yet show N/A and are left out of the overall score instead of counting as perfect.</p></div>
+      <div class="card"><h3>The score is plain arithmetic</h3><p class="sub">Each finding takes points off its area (severity × rule weight). Areas with no checks yet show N/A and are left out of the overall score instead of counting as perfect.</p></div>
       <div class="card"><h3>The AI explains, it doesn't analyze</h3><p class="sub">The model never sees the raw board. It gets a structured summary of the findings and has to cite their IDs. A review that cites an ID the board doesn't have is not shown.</p></div>
-      <div class="card"><h3>Confidence is visible</h3><p class="sub">A finding below 0.5 confidence is worded as a possibility, not a fact. Low-confidence results are labelled in the report.</p></div>
+      <div class="card"><h3>Rule weights are visible</h3><p class="sub">Each check has a rule weight: a number I set by hand for how reliable that rule is. It is not a measured probability. A finding with a weight below 0.5 is worded as a possibility, not a fact, and is labelled in the report.</p></div>
     </div>
     <div class="pager"><a href="#overview">← Overview</a><a href="#how">Next: How it works →</a></div>
   </section>
@@ -192,7 +192,7 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     <figure class="shot"><img src="images/demo/demo.gif" alt="Animated capture: uploading a KiCad board, the score and AI review, the board view, an expanded finding, an AI chat answer, and the PDF export" loading="lazy"><figcaption>The whole flow: upload, score and review, board view, a finding, a chat answer, and the PDF.</figcaption></figure>
     <figure class="shot"><img src="images/screenshots/score-and-ai-review.png" alt="Dashboard showing the overall score, the area scores and the AI review" loading="lazy"><figcaption>Overall score, area scores and the AI review. The review cites the same finding IDs listed below it.</figcaption></figure>
     <figure class="shot"><img src="images/screenshots/board-view.png" alt="SVG board view with finding markers" loading="lazy"><figcaption>Board view: zoom, pan, toggle layers, and click a marker to open its finding.</figcaption></figure>
-    <figure class="shot"><img src="images/screenshots/issue-detail.png" alt="An expanded finding with severity, explanation, principle and suggested fix" loading="lazy"><figcaption>A finding opened up: why it matters, the principle, a suggested fix, the nets involved and the confidence.</figcaption></figure>
+    <figure class="shot"><img src="images/screenshots/issue-detail.png" alt="An expanded finding with severity, explanation, principle and suggested fix" loading="lazy"><figcaption>A finding opened up: why it matters, the principle, a suggested fix, the nets involved and the rule weight.</figcaption></figure>
     <figure class="shot"><img src="images/screenshots/ai-chat.png" alt="AI chat panel answering a question about the board" loading="lazy"><figcaption>Chat about the board. Answers come from the same findings summary as the review.</figcaption></figure>
     <figure class="shot"><img src="images/screenshots/pdf-report-page1.png" alt="First page of the PDF report" loading="lazy"><figcaption>First page of the PDF export.</figcaption></figure>
     <div class="pager"><a href="#how">← How it works</a><a href="#checks">Next: Checks and scoring →</a></div>
@@ -217,7 +217,7 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     </table>
     <p class="dim">The full list with thresholds is in the repository and in the demo's rule checker.</p>
     <h2>How the score is computed</h2>
-    <p>Each finding takes points off one area: severity points × confidence. Each evaluated area starts at 100. The overall score is the average of the evaluated areas, rounded once at the end. An area with no checks feeding it (currently Documentation) shows N/A and is left out of the average. Every report includes the full list of deductions, so the numbers can be checked by hand.</p>
+    <p>Each finding takes points off one area: severity points × rule weight. Each evaluated area starts at 100. The overall score is the average of the evaluated areas, rounded once at the end. An area with no checks feeding it (currently Documentation) shows N/A and is left out of the average. Every report includes the full list of deductions, so the numbers can be checked by hand.</p>
     <p class="sub">In the demo you can tick findings as fixed and watch the score recompute with the same formula the engine uses.</p>
     <div class="pager"><a href="#screens">← Screenshots</a><a href="#ai">Next: The AI layer →</a></div>
   </section>
@@ -257,7 +257,7 @@ th{color:var(--muted);font-weight:500;font-size:13px}
       <div class="card kpi"><div class="v">28</div><div class="l">deterministic checks</div></div>
       <div class="card kpi"><div class="v">9</div><div class="l">check categories</div></div>
       <div class="card kpi"><div class="v">6 + 1</div><div class="l">scored areas (Documentation is N/A)</div></div>
-      <div class="card kpi"><div class="v">186</div><div class="l">backend tests, all passing</div></div>
+      <div class="card kpi"><div class="v">256</div><div class="l">backend tests, all passing</div></div>
       <div class="card kpi"><div class="v">10</div><div class="l">test-corpus boards</div></div>
       <div class="card kpi"><div class="v">0</div><div class="l">KiCad / pcbnew dependencies</div></div>
       <div class="card kpi"><div class="v">97</div><div class="l">demo board score (formula v2)</div></div>
