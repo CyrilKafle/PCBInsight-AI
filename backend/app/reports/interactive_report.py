@@ -37,6 +37,7 @@ from app.analysis.scoring import EVALUATED_SUBSCORES, deduction, severity_points
 from app.models.board import Board
 from app.models.issue import EngineeringScore, Issue, Severity
 from app.reports import html_report as base
+from app.reports.coverage import KNOWN_LIMITS, NA_LABEL, NA_SENTENCE, NA_TITLE
 from app.reports.html_report import _DARK_SEVERITY, _CONFIDENCE_FLOOR, _dark_score_color
 from app.reports.theme import SEVERITY_ORDER
 
@@ -424,19 +425,13 @@ def _view_overview(board: Board, issues: list[Issue], score: EngineeringScore, g
       <h3>How to read this</h3>
       <ol>
         <li><strong>The engine decides.</strong> Deterministic rules with named thresholds find every problem. No machine learning is involved in the score.</li>
-        <li><strong>The score is arithmetic.</strong> Each finding removes points based on its severity and how confident the rule is.</li>
+        <li><strong>The score is arithmetic.</strong> Each finding removes points based on its severity and the rule weight of the check that found it.</li>
         <li><strong>The AI only explains.</strong> The LLM receives a digest of the findings, never the raw board. Cited finding IDs are checked in code; an explanation that cites an ID the board does not have is withheld.</li>
       </ol>
     </div>
     <details class="limits">
       <summary>Known limits of this demo</summary>
-      <ul>
-        <li>The 0 to 100 score has no pass threshold. It summarizes deductions and is not a certification.</li>
-        <li>Documentation has no checks yet, so it shows N/A and is left out of the overall score. A subscore of 100 means no deductions were found, not that the area was validated.</li>
-        <li>Dangling-end detection compares endpoints to pads, vias and traces within a position tolerance, so it can flag ends that are actually connected. That is why those findings carry a low rule weight.</li>
-        <li>Manufacturability checks currently cover trace width, annular ring, and via density.</li>
-        <li>Rule weights (the <code>confidence</code> field) are set by hand per rule, not calibrated against labelled boards.</li>
-      </ul>
+      <ul>{"".join(f"<li>{escape(line)}</li>" for line in KNOWN_LIMITS)}</ul>
     </details>
     """
 
@@ -454,8 +449,8 @@ def _view_scores(score: EngineeringScore, issues: list[Issue], groups: list[list
     for sub_ in score.subscores:
         if not sub_.evaluated:
             rows.append(
-                f"""<div class="subscore is-na" data-sub="{escape(sub_.category)}" style="--score-color:#8B96A5">
-              <span class="subscore-name">{escape(sub_.category)}<small class="subscore-sub">no checks yet, not in overall</small></span>
+                f"""<div class="subscore is-na" data-sub="{escape(sub_.category)}" style="--score-color:#8B96A5" title="{NA_TITLE}">
+              <span class="subscore-name">{escape(sub_.category)}<small class="subscore-sub">{NA_LABEL}</small></span>
               <span class="meter" aria-hidden="true"><span class="meter-fill" style="width:0%"></span></span>
               <span class="subscore-loss">&ndash;</span>
               <span class="subscore-value">N/A</span>
@@ -497,8 +492,8 @@ def _view_scores(score: EngineeringScore, issues: list[Issue], groups: list[list
     intro = _intro(
         "What is this?",
         "<p>Every finding removes points from the area it belongs to. The size of the penalty depends on how "
-        "<strong>severe</strong> the problem is and how <strong>confident</strong> the rule is that it is real. "
-        "Each area starts at 100, and the overall score is the average of the areas that have checks. An area with no checks shows N/A and is left out.</p>",
+        "<strong>severe</strong> the problem is and on the <strong>rule weight</strong> of the check that found it. "
+        f"Each area starts at 100, and the overall score is the average of the areas that have checks. {NA_SENTENCE}</p>",
     )
     return f"""
     <h2 id="h-scores"><span class="h-label">01</span> Engineering scores</h2>
@@ -908,7 +903,7 @@ def _rules_table_rows() -> str:
 
 _EXTRA_CSS = """
   /* Neutral palette and one typeface for the public demo (matches the landing page). Severity and score
-     colours stay: they carry meaning. The downloadable report keeps its own theme. */
+     colours stay: they carry meaning. The base report now uses the same values. */
   :root {
     --bg: #0f0f0f; --surface: #161616; --surface-alt: #1d1d1d; --border: #2b2b2b;
     --text: #e6e6e6; --text-muted: #a0a0a0;

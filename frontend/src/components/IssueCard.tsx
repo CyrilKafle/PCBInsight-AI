@@ -29,7 +29,7 @@ export function IssueCard({
   return (
     <div
       ref={ref}
-      className={`rounded-lg border bg-neutral-900 ${selected ? "border-blue-500 ring-1 ring-blue-500" : "border-neutral-800"}`}
+      className={`rounded-lg border bg-neutral-900 ${selected ? "border-neutral-300 ring-1 ring-neutral-300" : "border-neutral-800"}`}
     >
       <button
         type="button"
@@ -46,7 +46,7 @@ export function IssueCard({
             <span className="text-xs uppercase tracking-wide text-neutral-500">
               {issue.category.replace(/_/g, " ")}
             </span>
-            {hasLocation && <span className="text-xs text-blue-400" title="Has a location on the board view">◎</span>}
+            {hasLocation && <span className="text-xs text-neutral-400" title="Has a location on the board view">◎</span>}
           </div>
           <p className="mt-0.5 font-medium text-neutral-100">{issue.summary}</p>
         </div>

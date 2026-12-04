@@ -1,6 +1,12 @@
 import type { EngineeringScore, Issue } from "../types";
 import { SEVERITY_COLORS, SEVERITY_ORDER } from "../severity";
 
+// Same strings as NA_LABEL / NA_TITLE in backend/app/reports/coverage.py
+// (checked by backend/tests/test_coverage_wording.py).
+const NA_LABEL = "no checks yet, not in overall";
+const NA_TITLE = "Not evaluated: no checks feed this area, so it is left out of the overall score.";
+const NA_SENTENCE = "Areas with no checks show N/A and are left out of the overall score.";
+
 const TOP_FINDINGS_LIMIT = 3;
 
 function scoreColor(value: number | null): string {
@@ -55,7 +61,7 @@ export function ScoreCards({ score, issues }: { score: EngineeringScore; issues:
       )}
       <div className="mb-6 flex items-center gap-6">
         <div
-          className={`flex h-24 w-24 flex-shrink-0 flex-col items-center justify-center rounded-full border-4 ${scoreColor(score.overall)}`}
+          className={`flex h-24 w-24 flex-shrink-0 flex-col items-center justify-center rounded-full border-2 ${scoreColor(score.overall)}`}
         >
           <span className="text-2xl font-bold">{score.overall}</span>
           <span className="text-xs text-neutral-500">/ 100</span>
@@ -64,7 +70,7 @@ export function ScoreCards({ score, issues }: { score: EngineeringScore; issues:
           <h2 className="text-lg font-semibold text-neutral-100">Overall Engineering Score</h2>
           <p className="text-sm text-neutral-500">
             Mean of the {evaluated.length} evaluated subscores (formula v{version}).
-            {notEvaluated.length > 0 && ` N/A (no checks yet): ${notEvaluated.join(", ")}.`}
+            {notEvaluated.length > 0 && ` N/A: ${notEvaluated.join(", ")}. ${NA_SENTENCE}`}
           </p>
         </div>
       </div>
@@ -72,11 +78,12 @@ export function ScoreCards({ score, issues }: { score: EngineeringScore; issues:
         {score.subscores.map((subscore) => (
           <div
             key={subscore.category}
-            className={`rounded-lg border-2 p-3 text-center ${scoreColor(subscore.score)}`}
-            title={subscore.score === null ? "Not evaluated: no checks feed this subscore" : undefined}
+            className={`rounded-lg border border-neutral-800 bg-neutral-950/40 p-3 text-center ${scoreColor(subscore.score).split(" ")[0]}`}
+            title={subscore.score === null ? NA_TITLE : undefined}
           >
             <div className="text-xl font-bold">{subscore.score ?? "N/A"}</div>
             <div className="mt-1 text-xs text-neutral-400">{subscore.category}</div>
+            {subscore.score === null && <div className="mt-0.5 text-[10px] text-neutral-500">{NA_LABEL}</div>}
           </div>
         ))}
       </div>

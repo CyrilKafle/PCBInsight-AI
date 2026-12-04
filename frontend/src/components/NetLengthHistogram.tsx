@@ -55,7 +55,7 @@ export function NetLengthHistogram({ board }: { board: Board }) {
                 {bucket.count || ""}
               </span>
               <div
-                className="w-full rounded-t bg-blue-600"
+                className="w-full rounded-t bg-neutral-400"
                 style={{ height: Math.max(barPx, bucket.count ? 4 : 0) }}
               />
             </div>

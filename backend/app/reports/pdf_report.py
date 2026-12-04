@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import io
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from html import escape
@@ -32,6 +33,7 @@ from reportlab.platypus import (
 from app.models.board import Board
 from app.models.issue import EngineeringScore, Issue
 from app.analysis.scoring import top_findings
+from app.reports.coverage import KNOWN_LIMITS, NA_LABEL
 from app.reports.html_report import overall_note, render_severity_chart, render_subscore_chart
 from app.reports.theme import SEVERITY_COLORS, SEVERITY_ORDER, score_color
 
@@ -66,6 +68,7 @@ def render(board: Board, issues: list[Issue], score: EngineeringScore, ai_review
     story += _statistics(board, styles)
     story += _issues(issues, styles)
     story += _ai_review(ai_review, styles)
+    story += _known_limits(styles)
 
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buffer.getvalue()
@@ -83,7 +86,8 @@ def _footer(canvas, doc) -> None:
 def _styles() -> dict[str, ParagraphStyle]:
     base = getSampleStyleSheet()
     return {
-        "title": ParagraphStyle("title", parent=base["Title"], fontSize=20, spaceAfter=2),
+        "title": ParagraphStyle("title", parent=base["Title"], fontSize=20, spaceAfter=2, alignment=0),
+        "score": ParagraphStyle("score", parent=base["Heading2"], fontSize=18, alignment=2),
         "subtitle": ParagraphStyle("subtitle", parent=base["Normal"], fontSize=9, textColor=colors.HexColor("#57606a")),
         "h2": ParagraphStyle("h2", parent=base["Heading2"], fontSize=13, spaceBefore=14, spaceAfter=6),
         "body": ParagraphStyle("body", parent=base["Normal"], fontSize=10, leading=14),
@@ -106,7 +110,7 @@ def _header(board: Board, score: EngineeringScore, generated_at: str, styles: di
         Paragraph("PCB Design Review Report", styles["title"]),
         Paragraph(f"{escape(board.name)} &middot; generated {escape(generated_at)}", styles["subtitle"]),
     ]
-    score_cell = Paragraph(f'<font color="{score_color(score.overall)}"><b>{score.overall}</b>/100</font>', styles["h2"])
+    score_cell = Paragraph(f'<font color="{score_color(score.overall)}"><b>{score.overall}</b>/100</font>', styles["score"])
     table = Table([[left, score_cell]], colWidths=[5.2 * inch, 1.8 * inch])
     table.setStyle(
         TableStyle(
@@ -158,7 +162,7 @@ def _scores(score: EngineeringScore, styles: dict) -> list:
             f'<font size="7" color="#57606a">{escape(s.category)}</font></para>'
             if s.evaluated
             else f'<para align="center"><font size="11" color="#8b96a5"><b>N/A</b></font><br/>'
-            f'<font size="7" color="#57606a">{escape(s.category)} (no checks)</font></para>',
+            f'<font size="7" color="#57606a">{escape(s.category)}<br/>{NA_LABEL}</font></para>',
             styles["cell"],
         )
         for s in score.subscores
@@ -278,13 +282,54 @@ def _issues(issues: list[Issue], styles: dict) -> list:
 
 
 def _ai_review(ai_review: str | None, styles: dict) -> list:
-    title = _section_title("AI Review", styles)
+    title = _section_title("AI review", styles)
     if ai_review:
-        return title + [Paragraph(escape(ai_review).replace("\n", "<br/>"), styles["body"])]
+        return title + [Paragraph(text, styles["body"]) for text in _markdown_paragraphs(ai_review)]
     return title + [
         Paragraph(
-            "No AI narrative review was generated for this report - findings above are entirely from the "
+            "No AI review was generated for this report. The findings above come entirely from the "
             "deterministic check engine.",
             styles["muted"],
         )
     ]
+
+
+def _inline(text: str) -> str:
+    """Escape, then turn **bold** and `code` into ReportLab markup."""
+    text = escape(text, quote=False)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
+    return re.sub(r"`([^`]+)`", r'<font face="Courier">\1</font>', text)
+
+
+def _markdown_paragraphs(source: str) -> list[str]:
+    """The small Markdown subset the LLM explanation uses, as ReportLab paragraphs:
+    headings become bold lines, list items get a bullet, blank lines split paragraphs."""
+    out: list[str] = []
+    buffer: list[str] = []
+
+    def flush() -> None:
+        if buffer:
+            out.append(" ".join(buffer))
+            buffer.clear()
+
+    for raw in source.replace("\r\n", "\n").split("\n"):
+        line = raw.strip()
+        heading = re.match(r"^#{1,6}\s+(.*)$", line)
+        item = re.match(r"^(?:[-*]|\d+[.)])\s+(.*)$", line)
+        if not line:
+            flush()
+        elif heading:
+            flush()
+            out.append(f"<b>{_inline(heading.group(1))}</b>")
+        elif item:
+            flush()
+            out.append(f"&bull; {_inline(item.group(1))}")
+        else:
+            buffer.append(_inline(line))
+    flush()
+    return out
+
+
+def _known_limits(styles: dict) -> list:
+    lines = "<br/>".join(f"&bull; {escape(line)}" for line in KNOWN_LIMITS)
+    return [Spacer(1, 10), Paragraph(f"<b>Known limits</b><br/>{lines}", styles["muted"])]

@@ -23,6 +23,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from app.reports.coverage import KNOWN_LIMITS, NA_LABEL, NA_TITLE
 from app.analysis.scoring import deduction, severity_points, subscore_for, top_findings
 from app.models.board import Board
 from app.models.issue import EngineeringScore, Issue, Severity, SubScore
@@ -210,8 +211,8 @@ def _score_section(score: EngineeringScore, issues: list[Issue]) -> str:
 def _subscore_row(subscore: SubScore, lost: float) -> str:
     if not subscore.evaluated:
         return f"""
-        <div class="subscore is-na" style="--score-color:#8B96A5" title="Not evaluated: no checks feed this subscore, so it is left out of the overall score">
-          <span class="subscore-name">{escape(subscore.category)}<small class="subscore-sub">no checks yet, not in overall</small></span>
+        <div class="subscore is-na" style="--score-color:#8B96A5" title="{NA_TITLE}">
+          <span class="subscore-name">{escape(subscore.category)}<small class="subscore-sub">{NA_LABEL}</small></span>
           <span class="meter" aria-hidden="true"><span class="meter-fill" style="width:0%"></span></span>
           <span class="subscore-loss">&ndash;</span>
           <span class="subscore-value">N/A</span>
@@ -499,18 +500,11 @@ def _board_statistics_section(board: Board) -> str:
 
 
 def _footer() -> str:
-    return """
+    items = "".join(f"<li>{escape(line)}</li>" for line in KNOWN_LIMITS)
+    return f"""
     <footer class="footer">
       <p class="eyebrow">Known limits</p>
-      <ul>
-        <li>The 0 to 100 score has no pass threshold; it summarizes deductions and is not a certification.</li>
-        <li>Documentation has no checks yet, so it shows N/A and is left out of the overall score. A subscore at 100 means no deductions were found, not that the area was validated.</li>
-        <li>Dangling-end detection compares endpoints to pads, vias and traces within a position tolerance, so it can
-        flag ends that are actually connected. This is why those findings carry a low rule weight.</li>
-        <li>Manufacturability checks currently cover trace width, annular ring, and via density.
-        Silkscreen-over-pad and copper-sliver detection are planned once the parser captures silkscreen text
-        geometry and full pour polygon shape.</li>
-      </ul>
+      <ul>{items}</ul>
     </footer>
     """
 
@@ -564,19 +558,22 @@ def _figure_to_base64(fig) -> str:
 _CSS = """
   :root {
     color-scheme: dark;
-    --bg: #0A0E14;
-    --surface: #10151C;
-    --surface-alt: #151B24;
-    --border: #232B36;
-    --text: #E6EDF3;
-    --text-muted: #8B96A5;
-    --accent: #2FD9C4;
-    --accent-dim: #1B8F82;
-    --ai: #8A63D2;
-    --ai-soft: #b79af0;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: 'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Neutral palette and one typeface, the same as the landing page and the demo.
+       Severity and score colours stay: they carry meaning. */
+    --bg: #0f0f0f;
+    --surface: #161616;
+    --surface-alt: #1d1d1d;
+    --border: #2b2b2b;
+    --text: #e6e6e6;
+    --text-muted: #a0a0a0;
+    --accent: #e6e6e6;
+    --accent-dim: #6e6e6e;
+    --ai: #8c8c8c;
+    --ai-soft: #c8c8c8;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: var(--sans);
   }
+  code, pre, kbd { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {

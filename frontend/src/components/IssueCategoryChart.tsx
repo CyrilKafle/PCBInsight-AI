@@ -27,7 +27,7 @@ export function IssueCategoryChart({ issues }: { issues: Issue[] }) {
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-6 text-center text-sm text-neutral-500">
-        No issues to chart — the board is clean.
+        No issues to chart. The engine found nothing on this board.
       </div>
     );
   }

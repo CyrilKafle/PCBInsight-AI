@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Changed (P2 usability and one visual style, December 2026)
+- **One coverage wording everywhere.** `backend/app/reports/coverage.py` holds the N/A label and the list of known limits. The HTML report, the try-it demo, the PDF and the dashboard (through a new `known_limits` field on `/api/review`) all show the same text. `tests/test_coverage_wording.py` checks each surface.
+- **Viewer accuracy check against known geometry.** `tests/test_viewer_geometry.py` builds a board with hand-chosen coordinates (outline at (100, 50), parts rotated 90 and 37 degrees, a trace, a via, a pour) and checks that the board map draws each item at the expected position and that the dashboard payload keeps the raw file coordinates.
+- **The AI review renders as formatted text** in the dashboard and the PDF instead of showing raw Markdown (`##`, `**`). The dashboard renderer builds React elements and never injects HTML.
+- **One visual style.** The dashboard, the downloadable HTML report and the architecture diagram use the same neutral black, grey and white palette and single typeface as the landing page. Severity and score colours are unchanged. The PDF title is left-aligned.
+- Remaining "confidence" wording in the demo text now says "rule weight". New screenshots of the board view, an expanded finding and the PDF; `docs/example_report.html` regenerated.
+- FastAPI is capped below 0.140: 0.165 with OpenTelemetry 1.46 breaks the test client.
+- Backend tests: 267 passing.
+
 ### Changed (AI validation script, v1.1 item 7, prepared; the live run has not been done yet)
 - `backend/scripts/validate_ai.py` now runs the same checked review path as the API and records, per board, the review status (valid / repaired / withheld), attempts, every call's stop reason and completeness, and the unknown finding IDs cited on the first attempt (before any repair).
 - A model with no price entry reports cost as "unknown", never $0, and a paid run refuses to start without `--allow-unknown-price`. `--budget-usd` (default 1.00) stops before a board that could pass the budget. `--dry-run` estimates calls and cost with no API calls and no key.

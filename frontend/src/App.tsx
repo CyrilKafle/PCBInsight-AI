@@ -6,6 +6,7 @@ import { IssueBrowser } from "./components/IssueBrowser";
 import { IssueCategoryChart } from "./components/IssueCategoryChart";
 import { NetLengthHistogram } from "./components/NetLengthHistogram";
 import { ScoreCards } from "./components/ScoreCards";
+import { Markdown } from "./components/Markdown";
 import { UploadZone } from "./components/UploadZone";
 import type { ReviewResponse } from "./types";
 
@@ -56,8 +57,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
       <header className="border-b border-neutral-800 px-6 py-4">
-        <h1 className="text-lg font-semibold">PCBInsight AI</h1>
-        <p className="text-sm text-neutral-500">Automated KiCad PCB design review</p>
+        <h1 className="text-base font-semibold">
+          PCBInsight AI <span className="font-normal text-neutral-500">· KiCad design review</span>
+        </h1>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 px-6 py-8">
@@ -75,7 +77,7 @@ export default function App() {
             </label>
             {status === "loading" && (
               <div className="flex items-center justify-center gap-3 py-8 text-neutral-400">
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-700 border-t-blue-500" />
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-700 border-t-neutral-200" />
                 Analyzing board...
               </div>
             )}
@@ -94,14 +96,14 @@ export default function App() {
                   type="button"
                   onClick={() => handleDownloadPdf(result)}
                   disabled={pdfStatus === "loading"}
-                  className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                  className="rounded-md bg-neutral-100 px-3 py-1.5 text-sm font-medium text-neutral-950 hover:bg-white disabled:opacity-50"
                 >
                   {pdfStatus === "loading" ? "Generating PDF..." : "Download PDF"}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
-                  className="rounded-md bg-neutral-800 px-3 py-1.5 text-sm text-neutral-100 hover:bg-neutral-700"
+                  className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 hover:bg-neutral-800"
                 >
                   Analyze another board
                 </button>
@@ -123,8 +125,11 @@ export default function App() {
             <ScoreCards score={result.score} issues={result.issues} />
             {result.ai_review && (
               <div className="rounded-lg border border-neutral-800 bg-neutral-900 p-6">
-                <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-400">AI Review</h3>
-                <p className="whitespace-pre-wrap text-sm text-neutral-200">{result.ai_review}</p>
+                <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-400">AI review</h3>
+                <p className="mb-4 text-xs text-neutral-500">
+                  Written from the findings below only. Cited finding IDs are checked against the real list.
+                </p>
+                <Markdown source={result.ai_review} />
               </div>
             )}
             {result.ai_error && (
@@ -151,6 +156,16 @@ export default function App() {
               onSelectIssue={setSelectedIssueId}
             />
             <ChatPanel result={result} />
+            {(result.known_limits?.length ?? 0) > 0 && (
+              <details className="rounded-lg border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-400">
+                <summary className="cursor-pointer font-semibold text-neutral-300">Known limits</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {result.known_limits!.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </>
         )}
       </main>

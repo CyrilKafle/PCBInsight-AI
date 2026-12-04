@@ -19,6 +19,7 @@ from fastapi import FastAPI, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.reports.coverage import KNOWN_LIMITS
 from app.ai.review import MissingApiKeyError, answer_question, generate_checked_review
 from app.ai.summarizer import summarize
 from app.analysis import run_all_checks
@@ -72,6 +73,8 @@ class ReviewResponse(BaseModel):
     # not, so ai_review is None and ai_error explains why. None: no LLM text.
     ai_review_status: Literal["valid", "repaired", "withheld"] | None = None
     ai_error: AiError | None = None
+    # Same coverage wording as the HTML, PDF and demo (app/reports/coverage.py).
+    known_limits: list[str] = list(KNOWN_LIMITS)
 
 
 class ChatRequest(BaseModel):

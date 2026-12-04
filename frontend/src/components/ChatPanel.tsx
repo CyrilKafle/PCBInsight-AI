@@ -78,7 +78,7 @@ export function ChatPanel({ result }: { result: ReviewResponse }) {
                 className={
                   "max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm " +
                   (turn.role === "user"
-                    ? "bg-blue-600 text-white"
+                    ? "bg-neutral-100 text-neutral-950"
                     : turn.isError
                       ? "border border-red-900 bg-red-950/50 text-red-300"
                       : "bg-neutral-800 text-neutral-200")
@@ -105,12 +105,12 @@ export function ChatPanel({ result }: { result: ReviewResponse }) {
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Ask a question about this board..."
           disabled={pending}
-          className="flex-1 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-blue-500 focus:outline-none disabled:opacity-50"
+          className="flex-1 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-400 focus:outline-none disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={pending || !draft.trim()}
-          className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+          className="rounded-md bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-950 hover:bg-white disabled:opacity-50"
         >
           Send
         </button>

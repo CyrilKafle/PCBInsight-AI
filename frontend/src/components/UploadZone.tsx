@@ -32,7 +32,7 @@ export function UploadZone({ onFilesSelected, disabled }: UploadZoneProps) {
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       className={`rounded-lg border-2 border-dashed p-12 text-center transition-colors ${
-        isDragging ? "border-blue-500 bg-blue-500/5" : "border-neutral-700"
+        isDragging ? "border-neutral-300 bg-neutral-100/5" : "border-neutral-700"
       } ${disabled ? "opacity-50" : ""}`}
     >
       <p className="font-medium text-neutral-300">Drag KiCad project files here</p>

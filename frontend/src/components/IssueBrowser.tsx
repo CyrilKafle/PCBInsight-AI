@@ -53,7 +53,7 @@ export function IssueBrowser({
           placeholder="Search by refdes, net, ID, or keyword..."
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-w-[200px] flex-1 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-blue-500 focus:outline-none"
+          className="min-w-[200px] flex-1 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-400 focus:outline-none"
         />
         <select
           value={categoryFilter}

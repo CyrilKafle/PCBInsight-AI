@@ -102,4 +102,6 @@ export interface ReviewResponse {
   ai_review: string | null;
   ai_review_status?: "valid" | "repaired" | "withheld" | null;
   ai_error?: AiError | null;
+  /** Same coverage wording as the HTML, PDF and demo (backend/app/reports/coverage.py). */
+  known_limits?: string[];
 }

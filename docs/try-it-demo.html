@@ -8,19 +8,22 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0A0E14;
-    --surface: #10151C;
-    --surface-alt: #151B24;
-    --border: #232B36;
-    --text: #E6EDF3;
-    --text-muted: #8B96A5;
-    --accent: #2FD9C4;
-    --accent-dim: #1B8F82;
-    --ai: #8A63D2;
-    --ai-soft: #b79af0;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: 'IBM Plex Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Neutral palette and one typeface, the same as the landing page and the demo.
+       Severity and score colours stay: they carry meaning. */
+    --bg: #0f0f0f;
+    --surface: #161616;
+    --surface-alt: #1d1d1d;
+    --border: #2b2b2b;
+    --text: #e6e6e6;
+    --text-muted: #a0a0a0;
+    --accent: #e6e6e6;
+    --accent-dim: #6e6e6e;
+    --ai: #8c8c8c;
+    --ai-soft: #c8c8c8;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: var(--sans);
   }
+  code, pre, kbd { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
@@ -212,7 +215,7 @@
   }
 
   /* Neutral palette and one typeface for the public demo (matches the landing page). Severity and score
-     colours stay: they carry meaning. The downloadable report keeps its own theme. */
+     colours stay: they carry meaning. The base report now uses the same values. */
   :root {
     --bg: #0f0f0f; --surface: #161616; --surface-alt: #1d1d1d; --border: #2b2b2b;
     --text: #e6e6e6; --text-muted: #a0a0a0;
@@ -473,7 +476,7 @@
       <div class="topbar-inner">
         <div class="topbar-row">
           <a class="brand" href="#overview" data-go="overview">PCBInsight<span class="brand-slash"> / </span>demo</a>
-          <span class="topbar-meta">stm32_usb_dev &middot; generated 2026-12-04 19:24 UTC</span>
+          <span class="topbar-meta">stm32_usb_dev &middot; generated 2026-12-04 19:37 UTC</span>
           <a class="landing-link" href="index.html">&larr; Landing page</a>
         </div>
         <nav class="tabs" role="tablist" aria-label="Report sections"><a role="tab" class="tab" href="#overview" data-go="overview" id="tab-overview" aria-controls="view-overview">Overview</a><a role="tab" class="tab" href="#scores" data-go="scores" id="tab-scores" aria-controls="view-scores">Scores</a><a role="tab" class="tab" href="#findings" data-go="findings" id="tab-findings" aria-controls="view-findings">Findings</a><a role="tab" class="tab" href="#ai-review" data-go="ai-review" id="tab-ai-review" aria-controls="view-ai-review">AI review</a><a role="tab" class="tab" href="#board" data-go="board" id="tab-board" aria-controls="view-board">Board</a><a role="tab" class="tab" href="#try-it" data-go="try-it" id="tab-try-it" aria-controls="view-try-it">Try it</a></nav>
@@ -530,19 +533,13 @@
       <h3>How to read this</h3>
       <ol>
         <li><strong>The engine decides.</strong> Deterministic rules with named thresholds find every problem. No machine learning is involved in the score.</li>
-        <li><strong>The score is arithmetic.</strong> Each finding removes points based on its severity and how confident the rule is.</li>
+        <li><strong>The score is arithmetic.</strong> Each finding removes points based on its severity and the rule weight of the check that found it.</li>
         <li><strong>The AI only explains.</strong> The LLM receives a digest of the findings, never the raw board. Cited finding IDs are checked in code; an explanation that cites an ID the board does not have is withheld.</li>
       </ol>
     </div>
     <details class="limits">
       <summary>Known limits of this demo</summary>
-      <ul>
-        <li>The 0 to 100 score has no pass threshold. It summarizes deductions and is not a certification.</li>
-        <li>Documentation has no checks yet, so it shows N/A and is left out of the overall score. A subscore of 100 means no deductions were found, not that the area was validated.</li>
-        <li>Dangling-end detection compares endpoints to pads, vias and traces within a position tolerance, so it can flag ends that are actually connected. That is why those findings carry a low rule weight.</li>
-        <li>Manufacturability checks currently cover trace width, annular ring, and via density.</li>
-        <li>Rule weights (the <code>confidence</code> field) are set by hand per rule, not calibrated against labelled boards.</li>
-      </ul>
+      <ul><li>The 0 to 100 score has no pass threshold. It summarizes deductions and is not a certification.</li><li>Documentation has no checks yet, so it shows N/A and is left out of the overall score. A score of 100 in an area means no deductions were found, not that the area was validated.</li><li>Rule weights are set by hand for each rule. They are not probabilities and have not been calibrated against labelled boards.</li><li>Dangling-end detection compares endpoints to pads, vias and traces within a position tolerance, so it can flag ends that are actually connected. That is why those findings carry a low rule weight.</li><li>Manufacturability checks cover trace width, annular ring and via density only. Silkscreen-over-pad and copper-sliver checks are not implemented.</li><li>Only the .kicad_pcb layout is analyzed. Schematics, netlists, pad shapes and copper arcs are not read; see the input notes for anything skipped on this board.</li></ul>
     </details>
     <div class="view-pager"><button type="button" class="pager pager-home" data-go="overview">All sections</button><button type="button" class="pager pager-next" data-go="scores">Next: Scores <span aria-hidden="true">&rarr;</span></button></div></section>
 <section id="view-scores" class="view" data-view="scores" role="tabpanel" tabindex="-1" aria-labelledby="tab-scores" hidden>
@@ -555,7 +552,7 @@
     
     <div class="what">
       <p class="what-title">What is this?</p>
-      <p>Every finding removes points from the area it belongs to. The size of the penalty depends on how <strong>severe</strong> the problem is and how <strong>confident</strong> the rule is that it is real. Each area starts at 100, and the overall score is the average of the areas that have checks. An area with no checks shows N/A and is left out.</p>
+      <p>Every finding removes points from the area it belongs to. The size of the penalty depends on how <strong>severe</strong> the problem is and on the <strong>rule weight</strong> of the check that found it. Each area starts at 100, and the overall score is the average of the areas that have checks. Areas with no checks show N/A and are left out of the overall score.</p>
     </div>
     
     <div class="subscores">
@@ -596,7 +593,7 @@
               <span class="subscore-loss">0.0</span>
               <span class="subscore-value">100</span>
               <span class="subscore-delta" aria-live="polite"></span>
-            </div><div class="subscore is-na" data-sub="Documentation" style="--score-color:#8B96A5">
+            </div><div class="subscore is-na" data-sub="Documentation" style="--score-color:#8B96A5" title="Not evaluated: no checks feed this area, so it is left out of the overall score.">
               <span class="subscore-name">Documentation<small class="subscore-sub">no checks yet, not in overall</small></span>
               <span class="meter" aria-hidden="true"><span class="meter-fill" style="width:0%"></span></span>
               <span class="subscore-loss">&ndash;</span>

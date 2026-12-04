@@ -326,7 +326,7 @@ export function BoardView({
 
       {locatedIssues.length > 0 && (
         <p className="border-t border-neutral-800 px-6 py-2 text-xs text-neutral-500">
-          {locatedIssues.length} issue{locatedIssues.length === 1 ? "" : "s"} with a board location — click a marker
+          {locatedIssues.length} issue{locatedIssues.length === 1 ? "" : "s"} with a board location. Click a marker
           to open it below.
         </p>
       )}
