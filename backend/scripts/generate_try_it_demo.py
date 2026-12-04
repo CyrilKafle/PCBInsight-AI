@@ -28,7 +28,7 @@ OUTPUT_PATH = REPO_ROOT / "docs" / "try-it-demo.html"
 _DEMO_NOTE = (
     'This is the report PCBInsight generated for <code>examples/stm32_usb_dev</code>, a synthetic board in the '
     'ten-board <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples">validation corpus</a>; '
-    "its low-confidence stub warnings were not checked against a real design. "
+    "its low rule-weight stub warnings were not checked against a real design. "
     'Run it on your own boards from the <a href="https://github.com/CyrilKafle/PCBInsight-AI">GitHub repository</a>.'
 )
 

@@ -81,6 +81,7 @@ def render(
     landing_href: str | None = None,
     demo_note: str | None = None,
     ai_note: str | None = None,
+    brand_label: str = "demo",
 ) -> str:
     """ai_note: trusted HTML shown directly above the AI review text, for
     context the reader needs next to it (e.g. it was captured under an older
@@ -91,7 +92,7 @@ def render(
     data = _build_data(board, issues, score, groups)
 
     views = {
-        "overview": _view_overview(board, issues, score, groups, demo_note),
+        "overview": _view_overview(board, issues, score, groups, demo_note, own_board=brand_label != "demo"),
         "scores": _view_scores(score, issues, groups),
         "findings": _view_findings(issues, groups),
         "ai-review": _view_ai(ai_review, ai_note, issues),
@@ -106,7 +107,7 @@ def render(
             f'<section id="view-{key}" class="view" data-view="{key}" role="tabpanel" tabindex="-1" aria-labelledby="tab-{key}" hidden>'
             f"{_view_nav_top(key, label)}{views[key]}{_view_nav_bottom(prev_key, next_key)}</section>"
         )
-    body = _topbar(board, generated_at, landing_href) + '<main class="page">' + "\n".join(sections) + "</main>" + _footer_bar()
+    body = _topbar(board, generated_at, landing_href, brand_label) + '<main class="page">' + "\n".join(sections) + "</main>" + _footer_bar()
     return _wrap(board.name, body, data)
 
 
@@ -291,7 +292,7 @@ def _rule_definitions() -> list[dict]:
 # --- shared chrome ------------------------------------------------------------------
 
 
-def _topbar(board: Board, generated_at: str, landing_href: str | None) -> str:
+def _topbar(board: Board, generated_at: str, landing_href: str | None, brand_label: str = "demo") -> str:
     tabs = "".join(
         f'<a role="tab" class="tab" href="#{key}" data-go="{key}" id="tab-{key}" aria-controls="view-{key}">{escape(label)}</a>'
         for key, label in VIEWS
@@ -303,7 +304,7 @@ def _topbar(board: Board, generated_at: str, landing_href: str | None) -> str:
     <header class="topbar-wrap">
       <div class="topbar-inner">
         <div class="topbar-row">
-          <a class="brand" href="#overview" data-go="overview">PCBInsight<span class="brand-slash"> / </span>demo</a>
+          <a class="brand" href="#overview" data-go="overview">PCBInsight<span class="brand-slash"> / </span>{escape(brand_label)}</a>
           <span class="topbar-meta">{escape(board.name)} &middot; generated {escape(generated_at)}</span>
           {landing}
         </div>
@@ -363,7 +364,10 @@ def _intro(title: str, body: str) -> str:
 # --- Overview -----------------------------------------------------------------------
 
 
-def _view_overview(board: Board, issues: list[Issue], score: EngineeringScore, groups: list[list[Issue]], demo_note: str | None) -> str:
+def _view_overview(
+    board: Board, issues: list[Issue], score: EngineeringScore, groups: list[list[Issue]], demo_note: str | None,
+    own_board: bool = False,
+) -> str:
     color = _dark_score_color(score.overall)
     counts = Counter(i.severity for i in issues)
     unverified = sum(1 for i in issues if i.confidence < _CONFIDENCE_FLOOR)
@@ -395,7 +399,17 @@ def _view_overview(board: Board, issues: list[Issue], score: EngineeringScore, g
         for key, title, stat, desc in cards
     )
     note = (
-        f'<div class="demo-note"><strong>Real output, not a mockup.</strong> {demo_note}</div>' if demo_note else ""
+        f'<div class="demo-note"><strong>{"About this report." if own_board else "Real output, not a mockup."}</strong> {demo_note}</div>'
+        if demo_note
+        else ""
+    )
+    lead = (
+        "PCBInsight read this KiCad board, ran its 28 engineering checks across 9 categories, and scored the result. "
+        "Pick a section below to explore the findings."
+        if own_board
+        else "PCBInsight reads a KiCad board, runs 28 engineering checks across 9 categories against it, scores the result, "
+        "and has an AI explain the findings. This page is that report for a real example board. "
+        "Pick a section below to explore it."
     )
     return f"""
     <div class="hero">
@@ -403,9 +417,7 @@ def _view_overview(board: Board, issues: list[Issue], score: EngineeringScore, g
         <p class="eyebrow">Design review</p>
         <h1 id="h-overview">{escape(board.name)}</h1>
         <p class="facts">{facts}</p>
-        <p class="lead">PCBInsight reads a KiCad board, runs 28 engineering checks across 9
-        categories against it, scores the result, and has an AI explain the findings. This page is that report for a real
-        example board. Pick a section below to explore it.</p>
+        <p class="lead">{lead}</p>
         <p class="hero-cta"><button type="button" class="btn-primary" data-go="scores">Start with the scores <span aria-hidden="true">&rarr;</span></button>
         <button type="button" class="btn-ghost" data-go="try-it">Jump to Try it</button></p>
       </div>

@@ -18,11 +18,6 @@ from collections import Counter
 from datetime import datetime, timezone
 from html import escape
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-
 from app.reports.coverage import KNOWN_LIMITS, NA_LABEL, NA_TITLE
 from app.analysis.scoring import deduction, severity_points, subscore_for, top_findings
 from app.models.board import Board
@@ -542,13 +537,25 @@ def _footer() -> str:
 # --- matplotlib charts (reused by pdf_report.py) ------------------------------
 
 
+def _pyplot():
+    """matplotlib is imported only when a chart is drawn (the PDF), so the HTML
+    reports also run where matplotlib is not installed, such as the in-browser
+    checker on the project site."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    return plt
+
+
 def render_subscore_chart(score: EngineeringScore) -> str:
     # Evaluated subscores only: a bar for an N/A subscore would read as a score.
     names = [s.category for s in score.evaluated]
     values = [s.score for s in score.evaluated]
     colors = [score_color(v) for v in values]
 
-    fig, ax = plt.subplots(figsize=(5.5, 3.2), dpi=150)
+    fig, ax = _pyplot().subplots(figsize=(5.5, 3.2), dpi=150)
     ax.barh(names, values, color=colors)
     ax.set_xlim(0, 100)
     ax.set_xlabel("Score")
@@ -563,7 +570,7 @@ def render_severity_chart(severity_counts: Counter) -> str | None:
     if not present:
         return None
 
-    fig, ax = plt.subplots(figsize=(4.2, 3.2), dpi=150)
+    fig, ax = _pyplot().subplots(figsize=(4.2, 3.2), dpi=150)
     ax.pie(
         [severity_counts[sev] for sev in present],
         labels=[sev.value.title() for sev in present],
@@ -579,7 +586,7 @@ def render_severity_chart(severity_counts: Counter) -> str | None:
 def _figure_to_base64(fig) -> str:
     buffer = io.BytesIO()
     fig.savefig(buffer, format="png")
-    plt.close(fig)
+    _pyplot().close(fig)
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 

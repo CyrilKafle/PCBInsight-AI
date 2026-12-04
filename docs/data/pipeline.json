@@ -1,0 +1,278 @@
+{
+ "board": "stm32_usb_dev",
+ "file": {
+  "name": "stm32_usb_dev.kicad_pcb",
+  "bytes": 13326,
+  "lines": 227,
+  "head": [
+   "(kicad_pcb (version 20240108) (generator \"pcbnew\")",
+   "",
+   "  (general",
+   "    (thickness 1.6)",
+   "  )",
+   ""
+  ],
+  "excerpts": [
+   "…",
+   "  (footprint \"Package_QFP:LQFP-48_7x7mm_P0.5mm\" (layer \"F.Cu\")",
+   "…",
+   "  (segment (start 2 13) (end 5 8) (width 0.4) (layer \"F.Cu\") (net 2))",
+   "…",
+   "  (via (at 16.5 16.5) (size 0.6) (drill 0.3) (layers \"F.Cu\" \"In1.Cu\") (net 1))",
+   "…",
+   "  (zone (net 1) (net_name \"GND\") (layer \"In1.Cu\") (hatch edge 0.5)"
+  ]
+ },
+ "model": {
+  "name": "stm32_usb_dev",
+  "layers": 4,
+  "width_mm": 40.0,
+  "height_mm": 30.0,
+  "components": 18,
+  "nets": 12,
+  "traces": 14,
+  "vias": 6,
+  "pours": 3,
+  "limitations": [],
+  "sample_net": {
+   "name": "+5V",
+   "traces": [
+    {
+     "net": "+5V",
+     "layer": "F.Cu",
+     "width": 0.4,
+     "start": {
+      "x": 2.0,
+      "y": 13.0
+     },
+     "end": {
+      "x": 5.0,
+      "y": 8.0
+     }
+    },
+    {
+     "net": "+5V",
+     "layer": "F.Cu",
+     "width": 0.4,
+     "start": {
+      "x": 5.0,
+      "y": 8.0
+     },
+     "end": {
+      "x": 6.5,
+      "y": 6.0
+     }
+    }
+   ],
+   "vias": []
+  }
+ },
+ "findings": [
+  {
+   "id": "RTE-001",
+   "category": "routing",
+   "severity": "low",
+   "weight": 0.4,
+   "summary": "Possible dangling trace end on net /USB_DP",
+   "has_location": true
+  },
+  {
+   "id": "RTE-002",
+   "category": "routing",
+   "severity": "low",
+   "weight": 0.4,
+   "summary": "Possible dangling trace end on net /USB_DM",
+   "has_location": true
+  },
+  {
+   "id": "RTE-003",
+   "category": "routing",
+   "severity": "low",
+   "weight": 0.4,
+   "summary": "Possible dangling trace end on net /XTAL_IN",
+   "has_location": true
+  },
+  {
+   "id": "RTE-004",
+   "category": "routing",
+   "severity": "low",
+   "weight": 0.4,
+   "summary": "Possible dangling trace end on net /XTAL_OUT",
+   "has_location": true
+  },
+  {
+   "id": "RTE-005",
+   "category": "routing",
+   "severity": "low",
+   "weight": 0.4,
+   "summary": "Possible dangling trace end on net /SWDIO",
+   "has_location": true
+  },
+  {
+   "id": "RTE-006",
+   "category": "routing",
+   "severity": "low",
+   "weight": 0.4,
+   "summary": "Possible dangling trace end on net /SWCLK",
+   "has_location": true
+  },
+  {
+   "id": "PWR-001",
+   "category": "power",
+   "severity": "medium",
+   "weight": 0.65,
+   "summary": "Thin power trace on net +3V3 (0.25mm)",
+   "has_location": true
+  },
+  {
+   "id": "DECAP-001",
+   "category": "decoupling",
+   "severity": "medium",
+   "weight": 0.5,
+   "summary": "Decoupling capacitor C1 is 3.2mm from U1",
+   "has_location": true
+  }
+ ],
+ "score": {
+  "overall": 97,
+  "formula_version": 2,
+  "areas": [
+   {
+    "name": "Routing",
+    "score": 93
+   },
+   {
+    "name": "Power",
+    "score": 91
+   },
+   {
+    "name": "Signal Integrity",
+    "score": 100
+   },
+   {
+    "name": "Manufacturability",
+    "score": 100
+   },
+   {
+    "name": "Placement",
+    "score": 100
+   },
+   {
+    "name": "Thermals",
+    "score": 100
+   },
+   {
+    "name": "Documentation",
+    "score": null
+   }
+  ],
+  "evaluated": [
+   "Routing",
+   "Power",
+   "Signal Integrity",
+   "Manufacturability",
+   "Placement",
+   "Thermals"
+  ],
+  "deductions": [
+   {
+    "id": "RTE-001",
+    "area": "Routing",
+    "severity": "low",
+    "points": 3.0,
+    "weight": 0.4,
+    "deducted": 1.2
+   },
+   {
+    "id": "RTE-002",
+    "area": "Routing",
+    "severity": "low",
+    "points": 3.0,
+    "weight": 0.4,
+    "deducted": 1.2
+   },
+   {
+    "id": "RTE-003",
+    "area": "Routing",
+    "severity": "low",
+    "points": 3.0,
+    "weight": 0.4,
+    "deducted": 1.2
+   },
+   {
+    "id": "RTE-004",
+    "area": "Routing",
+    "severity": "low",
+    "points": 3.0,
+    "weight": 0.4,
+    "deducted": 1.2
+   },
+   {
+    "id": "RTE-005",
+    "area": "Routing",
+    "severity": "low",
+    "points": 3.0,
+    "weight": 0.4,
+    "deducted": 1.2
+   },
+   {
+    "id": "RTE-006",
+    "area": "Routing",
+    "severity": "low",
+    "points": 3.0,
+    "weight": 0.4,
+    "deducted": 1.2
+   },
+   {
+    "id": "PWR-001",
+    "area": "Power",
+    "severity": "medium",
+    "points": 8.0,
+    "weight": 0.65,
+    "deducted": 5.2
+   },
+   {
+    "id": "DECAP-001",
+    "area": "Power",
+    "severity": "medium",
+    "points": 8.0,
+    "weight": 0.5,
+    "deducted": 4.0
+   }
+  ]
+ },
+ "digest": {
+  "keys": [
+   "evidence",
+   "input_limitations",
+   "issues",
+   "not_evaluated_subscores",
+   "overall_score",
+   "schema_version",
+   "score_formula_version",
+   "statistics",
+   "subscores"
+  ],
+  "issue_example": {
+   "id": "RTE-001",
+   "category": "routing",
+   "severity": "low",
+   "rule_weight": 0.4,
+   "summary": "Possible dangling trace end on net /USB_DP",
+   "explanation": "This trace end doesn't connect to another trace, a via, or a component pad on the same net within a small tolerance, so it may be an unterminated stub.",
+   "principle": "Every trace should terminate at a pad, via, or another trace on its net.",
+   "suggested_fix": "Verify this endpoint actually lands on a pad; extend or remove the stub.",
+   "refs": [
+    "/USB_DP"
+   ]
+  },
+  "has_geometry": false
+ },
+ "ai": {
+  "status": "valid",
+  "attempts": 1,
+  "unknown_ids": [],
+  "text": "## PCB Design Review — stm32_usb_dev\n\n**Overall:** 97/100. Strong result overall, with Signal Integrity, Manufacturability, Placement, and Thermals all at 100. Only Routing (93) and Power (91) show minor deductions. No critical or high-severity issues were found; the findings are 2 medium and 6 low severity. Documentation was not evaluated.\n\n**Recurring theme — possible dangling trace stubs:** Six low-severity issues (RTE-001 through RTE-006) all flag the same pattern: trace endpoints that don't resolve to a pad, via, or same-net trace within tolerance, on /USB_DP, /USB_DM, /XTAL_IN, /XTAL_OUT, /SWDIO, and /SWCLK. Notably these cluster on the USB differential pair, the crystal, and the SWD programming interface — all sensitive, short, direct-connect nets where a stub is easy to introduce but also easy to miss visually. Since these rules carry a rule_weight of only 0.4, they should be treated as low-confidence and manually verified against the actual pad/via geometry rather than assumed to be real defects — this could simply be a tool tolerance artifact rather than true unterminated stubs.\n\n**Power concerns:** PWR-001 (medium, rule_weight 0.65) flags a 0.25mm trace on +3V3, below the recommended 0.30mm minimum for adequate current capacity — this is a moderately reliable finding and worth widening per the suggested fix. DECAP-001 (medium, rule_weight 0.5) notes C1 sits 3.2mm from U1, slightly beyond the recommended proximity for effective high-frequency decoupling. Since its rule weight is at the 0.5 boundary, this should also be manually confirmed, though the tradeoff it describes (longer loop length vs. decoupling effectiveness) is a well-understood engineering principle.\n\n**Prioritization:**\n1. PWR-001 — moderate confidence, concrete fix (widen trace), address first.\n2. DECAP-001 — borderline confidence, verify placement/loop impedance before committing to a layout change.\n3. RTE-001–006 — low severity and low rule weight; batch-verify endpoints on USB, crystal, and SWD nets, especially since these are functionally critical nets even though the finding confidence is low.\n\nNo routing-completeness claims can be made beyond what was parsed; no input_limitations were listed, but the dangling-trace findings should still be confirmed against actual pad geometry before acting on them.",
+  "run": "2026-12-04"
+ }
+}

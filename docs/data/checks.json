@@ -1,0 +1,616 @@
+[
+ {
+  "category": "routing",
+  "category_label": "Routing",
+  "id_prefix": "RTE",
+  "area": "Routing",
+  "module": "routing",
+  "function": "_check_long_traces",
+  "summary": "Long trace segment on net … (…mm)",
+  "explanation": "Long single trace runs increase resistive loss and make the net more susceptible to noise pickup; they often indicate a routing detour around an obstacle rather than a direct path.",
+  "principle": "Minimize trace length to reduce parasitic resistance/inductance and noise coupling.",
+  "suggested_fix": "Reroute more directly, or reposition connected components closer together.",
+  "severities": [
+   "high",
+   "medium"
+  ],
+  "rule_weights": [
+   0.65,
+   0.75
+  ],
+  "thresholds": {
+   "LONG_TRACE_CRITICAL_MM": 120.0,
+   "LONG_TRACE_WARN_MM": 60.0
+  }
+ },
+ {
+  "category": "routing",
+  "category_label": "Routing",
+  "id_prefix": "RTE",
+  "area": "Routing",
+  "module": "routing",
+  "function": "_check_via_count",
+  "summary": "Net … uses … vias",
+  "explanation": "Each via adds inductance and a layer transition; a high via count on one net for a modest board size suggests inefficient routing.",
+  "principle": "Minimize via count on a given net to reduce parasitic inductance and cost.",
+  "suggested_fix": "Look for a routing path that stays on fewer layers.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.6
+  ],
+  "thresholds": {
+   "EXCESSIVE_VIA_COUNT": 4
+  }
+ },
+ {
+  "category": "routing",
+  "category_label": "Routing",
+  "id_prefix": "RTE",
+  "area": "Routing",
+  "module": "routing",
+  "function": "_check_segment_count",
+  "summary": "Net … routed with … segments",
+  "explanation": "Many short segments on one net usually indicate excessive bends.",
+  "principle": "Prefer fewer, longer segments with clean 45°/90° bends over many short ones.",
+  "suggested_fix": "Clean up routing to reduce the number of bend points.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {
+   "MAX_REASONABLE_SEGMENTS": 8
+  }
+ },
+ {
+  "category": "routing",
+  "category_label": "Routing",
+  "id_prefix": "RTE",
+  "area": "Routing",
+  "module": "routing",
+  "function": "_check_acute_angles",
+  "summary": "Acute-angle bend on net … (…°)",
+  "explanation": "Bends sharper than 90° can create acid traps during etching and localized impedance discontinuities.",
+  "principle": "Route with 45° or 90° bends; avoid acute angles.",
+  "suggested_fix": "Replace the sharp bend with two 45° segments or a smoother curve.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.6
+  ],
+  "thresholds": {
+   "ACUTE_ANGLE_MAX_DEG": 90.0
+  }
+ },
+ {
+  "category": "routing",
+  "category_label": "Routing",
+  "id_prefix": "RTE",
+  "area": "Routing",
+  "module": "routing",
+  "function": "_check_dangling_stubs",
+  "summary": "Possible dangling trace end on net …",
+  "explanation": "This trace end doesn't connect to another trace, a via, or a component pad on the same net within a small tolerance, so it may be an unterminated stub.",
+  "principle": "Every trace should terminate at a pad, via, or another trace on its net.",
+  "suggested_fix": "Verify this endpoint actually lands on a pad; extend or remove the stub.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.4
+  ],
+  "thresholds": {
+   "STUB_COMPONENT_PROXIMITY_MM": 3.0
+  }
+ },
+ {
+  "category": "power",
+  "category_label": "Power",
+  "id_prefix": "PWR",
+  "area": "Power",
+  "module": "power",
+  "function": "_check_thin_traces",
+  "summary": "Thin power trace on net … (…mm)",
+  "explanation": "A trace this narrow limits current-carrying capacity and increases IR drop along the supply path, which can starve downstream components under load.",
+  "principle": "Size power trace width to the expected current, not the minimum fab rule.",
+  "suggested_fix": "Widen this trace to at least …mm, more for high-current rails.",
+  "severities": [
+   "high",
+   "medium"
+  ],
+  "rule_weights": [
+   0.65
+  ],
+  "thresholds": {
+   "MIN_POWER_TRACE_WIDTH_MM": 0.3,
+   "CRITICAL_POWER_TRACE_WIDTH_MM": 0.15
+  }
+ },
+ {
+  "category": "power",
+  "category_label": "Power",
+  "id_prefix": "PWR",
+  "area": "Power",
+  "module": "power",
+  "function": "_check_missing_plane",
+  "summary": "Power net … has no dedicated copper pour",
+  "explanation": "This net is routed as … discrete trace segments with no supporting plane, which looks like a daisy-chained distribution. Each downstream component sees a longer, noisier supply path than the last.",
+  "principle": "Prefer a power plane/pour or star distribution over daisy-chaining.",
+  "suggested_fix": "Add a copper pour on this net, or route as a star from the source.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {
+   "DAISY_CHAIN_SEGMENT_THRESHOLD": 3
+  }
+ },
+ {
+  "category": "power",
+  "category_label": "Power",
+  "id_prefix": "PWR",
+  "area": "Power",
+  "module": "power",
+  "function": "_check_long_supply_path",
+  "summary": "Supply net … totals …mm of trace",
+  "explanation": "Long cumulative supply paths increase IR drop and transient response lag.",
+  "principle": "Keep power delivery paths short between source and load.",
+  "suggested_fix": "Move the regulator/source closer to its loads, or add local bulk capacitance.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {
+   "LONG_SUPPLY_PATH_MM": 80.0
+  }
+ },
+ {
+  "category": "ground",
+  "category_label": "Ground",
+  "id_prefix": "GND",
+  "area": "Power",
+  "module": "ground",
+  "function": "_check_fragmentation",
+  "summary": "… separate ground-like nets found (…)",
+  "explanation": "Multiple distinct ground nets can be an intentional analog/digital split, but can also indicate fragmented return paths if they aren't deliberately isolated and stitched at a single point.",
+  "principle": "Return paths should be a single, low-impedance reference unless deliberately split.",
+  "suggested_fix": "Confirm this split is intentional (e.g. AGND/DGND star-tied at one point).",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.4
+  ],
+  "thresholds": {}
+ },
+ {
+  "category": "ground",
+  "category_label": "Ground",
+  "id_prefix": "GND",
+  "area": "Power",
+  "module": "ground",
+  "function": "_check_missing_pour",
+  "summary": "No copper pour found for ground net …",
+  "explanation": "Without a plane/pour, return current is confined to discrete traces, increasing loop area, ground bounce, and EMI susceptibility.",
+  "principle": "Provide a low-impedance, continuous ground return plane.",
+  "suggested_fix": "Add a ground copper pour on at least one layer.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.55
+  ],
+  "thresholds": {}
+ },
+ {
+  "category": "ground",
+  "category_label": "Ground",
+  "id_prefix": "GND",
+  "area": "Power",
+  "module": "ground",
+  "function": "_check_islands",
+  "summary": "Ground net … split into … separate pours on …",
+  "explanation": "Multiple disjoint pour polygons on the same ground net/layer suggest ground islands rather than one continuous plane.",
+  "principle": "Keep the ground plane continuous to avoid isolated islands and long return-path detours.",
+  "suggested_fix": "Merge the pours, or add stitching vias/traces connecting the islands.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {}
+ },
+ {
+  "category": "ground",
+  "category_label": "Ground",
+  "id_prefix": "GND",
+  "area": "Power",
+  "module": "ground",
+  "function": "_check_thin_traces",
+  "summary": "Thin ground trace on net … (…mm)",
+  "explanation": "A narrow ground trace is a return-current bottleneck, raising local impedance right where noise immunity matters most.",
+  "principle": "Ground return paths should be at least as wide as the supply trace they mirror.",
+  "suggested_fix": "Widen this trace to at least …mm, or replace with a pour.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.55
+  ],
+  "thresholds": {
+   "MIN_GROUND_TRACE_WIDTH_MM": 0.3
+  }
+ },
+ {
+  "category": "differential_pairs",
+  "category_label": "Differential pairs",
+  "id_prefix": "DIFF",
+  "area": "Signal Integrity",
+  "module": "differential_pairs",
+  "function": "_check_length_matching",
+  "summary": "Differential pair …/… length mismatch of …mm",
+  "explanation": "Unequal trace lengths in a differential pair introduce skew between the two legs, degrading common-mode rejection at high speed.",
+  "principle": "Match differential pair lengths to within the protocol's skew budget.",
+  "suggested_fix": "Add serpentine length-matching to the shorter leg.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.6
+  ],
+  "thresholds": {
+   "LENGTH_MISMATCH_WARN_MM": 0.2
+  }
+ },
+ {
+  "category": "differential_pairs",
+  "category_label": "Differential pairs",
+  "id_prefix": "DIFF",
+  "area": "Signal Integrity",
+  "module": "differential_pairs",
+  "function": "_check_via_symmetry",
+  "summary": "Differential pair …/… has asymmetric via count (… vs …)",
+  "explanation": "Asymmetric layer transitions add differential skew and can unbalance impedance between the two legs.",
+  "principle": "Keep via placement symmetric between the two legs of a differential pair.",
+  "suggested_fix": "Add a matching via on the other leg, or eliminate the extra transition.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.4
+  ],
+  "thresholds": {}
+ },
+ {
+  "category": "differential_pairs",
+  "category_label": "Differential pairs",
+  "id_prefix": "DIFF",
+  "area": "Signal Integrity",
+  "module": "differential_pairs",
+  "function": "_check_segment_consistency",
+  "summary": "Differential pair …/… routed with different segment counts (… vs …)",
+  "explanation": "A large difference in segment count between the two legs usually means they weren't routed together as a coupled pair.",
+  "principle": "Route differential pairs together with consistent, parallel routing.",
+  "suggested_fix": "Re-route the two legs together to keep spacing and bend points consistent.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.35
+  ],
+  "thresholds": {
+   "SEGMENT_COUNT_MISMATCH_WARN": 2
+  }
+ },
+ {
+  "category": "decoupling",
+  "category_label": "Decoupling",
+  "id_prefix": "DECAP",
+  "area": "Power",
+  "module": "decoupling",
+  "function": "_check_power_net",
+  "summary": "Decoupling capacitor … is …mm from …",
+  "explanation": "The nearest capacitor bridging … to ground is farther than recommended for a …, lengthening the loop the transient current has to travel and reducing the capacitor's effectiveness at high frequency.",
+  "principle": "Decoupling capacitors should sit as close as possible to the pin they protect.",
+  "suggested_fix": "Move … within …mm of …, or add a closer one.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {
+   "MAX_DISTANCE_MM_BY_KIND": {
+    "MCU": 3.0,
+    "FPGA": 2.5,
+    "regulator": 5.0,
+    "IC": 4.0
+   }
+  }
+ },
+ {
+  "category": "decoupling",
+  "category_label": "Decoupling",
+  "id_prefix": "DECAP",
+  "area": "Power",
+  "module": "decoupling",
+  "function": "_check_power_net",
+  "summary": "No decoupling capacitor found on …'s … net",
+  "explanation": "… draws power from … but no capacitor bridges that net to ground, so switching current transients will have to be supplied from further away, increasing supply noise at the IC.",
+  "principle": "Every IC power pin needs a local decoupling capacitor bridging to ground.",
+  "suggested_fix": "Add a decoupling capacitor (e.g. 100nF) between … and ground near ….",
+  "severities": [
+   "high"
+  ],
+  "rule_weights": [
+   0.55
+  ],
+  "thresholds": {
+   "MAX_DISTANCE_MM_BY_KIND": {
+    "MCU": 3.0,
+    "FPGA": 2.5,
+    "regulator": 5.0,
+    "IC": 4.0
+   }
+  }
+ },
+ {
+  "category": "placement",
+  "category_label": "Placement",
+  "id_prefix": "PLACE",
+  "area": "Placement",
+  "module": "placement",
+  "function": "_check_connector_edge_distance",
+  "summary": "Connector … is …mm from the nearest board edge",
+  "explanation": "Connectors placed away from the board edge complicate enclosure design and cable access.",
+  "principle": "Place connectors at the board edge for mechanical/cable accessibility.",
+  "suggested_fix": "Move … closer to the nearest edge.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {
+   "CONNECTOR_EDGE_DISTANCE_WARN_MM": 10.0
+  }
+ },
+ {
+  "category": "placement",
+  "category_label": "Placement",
+  "id_prefix": "PLACE",
+  "area": "Placement",
+  "module": "placement",
+  "function": "_check_crowding",
+  "summary": "… and … are only …mm apart",
+  "explanation": "Components placed this close together risk assembly/rework clearance violations.",
+  "principle": "Maintain adequate component-to-component clearance for placement and rework tooling.",
+  "suggested_fix": "Increase spacing between these two components.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {
+   "CROWDED_DISTANCE_MM": 1.0
+  }
+ },
+ {
+  "category": "placement",
+  "category_label": "Placement",
+  "id_prefix": "PLACE",
+  "area": "Placement",
+  "module": "placement",
+  "function": "_check_unused_space",
+  "summary": "Components occupy only …% of the board footprint area",
+  "explanation": "A large amount of unused board area may mean the outline is bigger than necessary, adding fabrication cost.",
+  "principle": "Right-size the board outline to the actual component footprint, unless the extra area is a deliberate keep-out/mounting margin.",
+  "suggested_fix": "Consider shrinking the board outline, or confirm the extra area is intentional.",
+  "severities": [
+   "info"
+  ],
+  "rule_weights": [
+   0.35
+  ],
+  "thresholds": {
+   "UNUSED_SPACE_MIN_FRACTION": 0.15
+  }
+ },
+ {
+  "category": "placement",
+  "category_label": "Placement",
+  "id_prefix": "PLACE",
+  "area": "Placement",
+  "module": "placement",
+  "function": "_check_non_orthogonal_rotation",
+  "summary": "… placed at a non-orthogonal rotation (…°)",
+  "explanation": "Components rotated off a 0/90/180/270° axis complicate routing and often indicate an unintentional placement.",
+  "principle": "Align components to orthogonal rotations unless there's a deliberate mechanical reason not to.",
+  "suggested_fix": "Snap this component's rotation to the nearest 90° increment, or confirm it's intentional.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.3
+  ],
+  "thresholds": {
+   "ROTATION_TOLERANCE_DEG": 0.5
+  }
+ },
+ {
+  "category": "manufacturability",
+  "category_label": "Manufacturability",
+  "id_prefix": "MFG",
+  "area": "Manufacturability",
+  "module": "manufacturability",
+  "function": "_check_trace_widths",
+  "summary": "Trace on net … is …mm wide",
+  "explanation": "This is below a typical fab minimum of …mm, risking open circuits or yield loss.",
+  "principle": "Respect the fab house's minimum trace width design rule.",
+  "suggested_fix": "Widen this trace to at least …mm.",
+  "severities": [
+   "high"
+  ],
+  "rule_weights": [
+   0.7
+  ],
+  "thresholds": {
+   "MIN_TRACE_WIDTH_MM": 0.15
+  }
+ },
+ {
+  "category": "manufacturability",
+  "category_label": "Manufacturability",
+  "id_prefix": "MFG",
+  "area": "Manufacturability",
+  "module": "manufacturability",
+  "function": "_check_annular_rings",
+  "summary": "Via on net … has a …mm annular ring",
+  "explanation": "This is below a typical fab minimum of …mm, risking drill breakout.",
+  "principle": "Keep via annular ring above the fab's minimum to avoid drill breakout.",
+  "suggested_fix": "Increase the via's pad diameter relative to its drill size.",
+  "severities": [
+   "high"
+  ],
+  "rule_weights": [
+   0.7
+  ],
+  "thresholds": {
+   "MIN_ANNULAR_RING_MM": 0.075
+  }
+ },
+ {
+  "category": "manufacturability",
+  "category_label": "Manufacturability",
+  "id_prefix": "MFG",
+  "area": "Manufacturability",
+  "module": "manufacturability",
+  "function": "_check_via_density",
+  "summary": "Via density is … vias/cm²",
+  "explanation": "High via density can raise fabrication cost and reduce yield, particularly with microvias or tight drill tolerances.",
+  "principle": "Keep via density proportionate to what the design actually needs.",
+  "suggested_fix": "Review whether all vias are necessary; consolidate where possible.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.4
+  ],
+  "thresholds": {
+   "HIGH_VIA_DENSITY_PER_CM2": 5.0
+  }
+ },
+ {
+  "category": "thermal",
+  "category_label": "Thermal",
+  "id_prefix": "THERM",
+  "area": "Thermals",
+  "module": "thermal",
+  "function": "_check_pour_proximity",
+  "summary": "No copper pour near heat source …",
+  "explanation": "… is a … but has no copper pour within …mm to spread heat away from it.",
+  "principle": "Provide copper area near power devices to act as a heat spreader.",
+  "suggested_fix": "Add or extend a copper pour near ….",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.45
+  ],
+  "thresholds": {
+   "POUR_PROXIMITY_MM": 5.0
+  }
+ },
+ {
+  "category": "thermal",
+  "category_label": "Thermal",
+  "id_prefix": "THERM",
+  "area": "Thermals",
+  "module": "thermal",
+  "function": "_check_congestion",
+  "summary": "Heat sources … and … are …mm apart",
+  "explanation": "Two heat-generating components placed close together compound each other's thermal rise instead of spreading load across the board.",
+  "principle": "Distribute heat-generating components rather than clustering them.",
+  "suggested_fix": "Increase spacing between these components, or add thermal relief between them.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.4
+  ],
+  "thresholds": {
+   "CONGESTION_DISTANCE_MM": 8.0
+  }
+ },
+ {
+  "category": "signal_integrity",
+  "category_label": "Signal integrity",
+  "id_prefix": "SIG",
+  "area": "Signal Integrity",
+  "module": "signal_integrity",
+  "function": "_check_branch_points",
+  "summary": "Branch point on clock net … near (…, …)",
+  "explanation": "Branching (more than two segment ends meeting at one point) creates impedance discontinuities and reflections on a high-speed net.",
+  "principle": "Route clock/high-speed nets point-to-point or fly-by, not as a branching tree.",
+  "suggested_fix": "Re-route as a single path (or a deliberate fly-by topology) instead of a T-branch.",
+  "severities": [
+   "medium"
+  ],
+  "rule_weights": [
+   0.5
+  ],
+  "thresholds": {}
+ },
+ {
+  "category": "signal_integrity",
+  "category_label": "Signal integrity",
+  "id_prefix": "SIG",
+  "area": "Signal Integrity",
+  "module": "signal_integrity",
+  "function": "_check_via_count",
+  "summary": "Clock net … uses … vias",
+  "explanation": "Each layer transition on a high-speed net adds inductance and a potential return-path discontinuity.",
+  "principle": "Minimize layer transitions on clock/high-speed nets.",
+  "suggested_fix": "Route this net on a single layer where possible.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.45
+  ],
+  "thresholds": {
+   "CLOCK_VIA_WARN": 2
+  }
+ },
+ {
+  "category": "signal_integrity",
+  "category_label": "Signal integrity",
+  "id_prefix": "SIG",
+  "area": "Signal Integrity",
+  "module": "signal_integrity",
+  "function": "_check_net_length",
+  "summary": "Clock net … totals …mm",
+  "explanation": "A long clock trace increases propagation delay and makes the net more susceptible to noise pickup and skew against other signals.",
+  "principle": "Keep clock/high-speed net length within the target frequency's propagation-delay budget.",
+  "suggested_fix": "Shorten the route, or reposition the source/loads closer together.",
+  "severities": [
+   "low"
+  ],
+  "rule_weights": [
+   0.4
+  ],
+  "thresholds": {
+   "CLOCK_LENGTH_WARN_MM": 40.0
+  }
+ }
+]

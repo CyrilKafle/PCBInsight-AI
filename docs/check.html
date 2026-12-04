@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check your own board · PCBInsight AI</title>
+<meta name="description" content="Run PCBInsight's 28 engineering checks on your own KiCad board in the browser. The file is never uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23111%27/%3E%3Cpath d=%27M2 8h4l2-4 2 8 2-4h2%27 stroke=%27%23ddd%27 fill=%27none%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0f0f0f;--panel:#161616;--panel2:#1d1d1d;--line:#2b2b2b;--text:#e6e6e6;--muted:#a0a0a0;--dim:#6e6e6e;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  --ok:#3fb98a;--warn:#e3b341;--bad:#ff7b72;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--sans)}
+a{color:var(--text);text-underline-offset:3px}
+a:hover{color:#fff}
+code{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-weight:600;text-decoration:none}
+.brand span{color:var(--muted);font-weight:400}
+.sp{flex:1}
+.btn{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--text);text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+.btn:hover{border-color:#777}
+.btn.solid{background:#e6e6e6;color:#111;border-color:#e6e6e6}
+.btn.solid:hover{background:#fff;color:#000}
+.btn[disabled]{opacity:.5;cursor:default}
+.wrap{max-width:980px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 10px;font-weight:600}
+h2{font-size:18px;margin:28px 0 10px;font-weight:600}
+p{margin:0 0 14px}
+.lead{font-size:17px;color:var(--muted);max-width:760px}
+.sub{color:var(--muted)}
+.dim{color:var(--dim);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:12px 14px}
+.step b{display:block;margin-bottom:4px}
+.step span{color:var(--muted);font-size:14px}
+.drop{border:1.5px dashed #444;border-radius:6px;background:var(--panel);padding:34px 20px;text-align:center;transition:border-color .15s,background .15s}
+.drop.over{border-color:#ddd;background:var(--panel2)}
+.drop p{margin:6px 0}
+.drop .big{font-size:17px}
+.examples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0;justify-content:center}
+.privacy{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:14px;color:var(--muted);font-size:13px}
+.privacy span::before{content:"\2713  ";color:var(--ok)}
+.status{margin:18px 0 0;padding:10px 14px;border-radius:4px;background:var(--panel);border:1px solid var(--line);font-size:14px;display:none}
+.status.show{display:block}
+.status.err{border-color:#7a2f2a;color:#ffb4ac}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#ddd;transition:width .3s}
+.result{display:none;margin-top:22px}
+.result.show{display:block}
+.summary{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 18px}
+.score{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.score small{font-size:15px;color:var(--muted);font-weight:400}
+.counts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}
+.counts b{color:var(--text);font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.notes{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--warn);background:var(--panel);border-radius:3px;font-size:14px}
+.notes ul{margin:4px 0 0;padding-left:18px}
+iframe{width:100%;height:82vh;min-height:560px;border:1px solid var(--line);border-radius:6px;margin-top:14px;background:var(--bg)}
+details.more{margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+details.more summary{cursor:pointer;color:var(--muted)}
+details.more ul{color:var(--muted);font-size:14px}
+@media (max-width:720px){.steps{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.wrap{padding:20px 16px 48px}.top .hide-sm{display:none}}
+@media (prefers-reduced-motion:reduce){.bar i,.drop{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">PCBInsight AI <span>· KiCad design review</span></a>
+  <span class="sp"></span>
+  <a class="btn hide-sm" href="try-it-demo.html">Demo report</a>
+  <a class="btn" href="index.html">Project site</a>
+</header>
+<main class="wrap">
+  <h1>Check your own board</h1>
+  <p class="lead">Drop a KiCad <code>.kicad_pcb</code> file and get the same report as the demo: the score, every finding, the board map and the rule checker. The real PCBInsight engine runs inside this page, so your file never leaves your computer.</p>
+
+  <div class="steps" aria-label="How to use it">
+    <div class="step"><b>1. Save the board in KiCad</b><span>The <code>.kicad_pcb</code> file in your project folder. KiCad 8 files are tested; others get a note.</span></div>
+    <div class="step"><b>2. Drop it below</b><span>Optionally add the <code>.kicad_pro</code> and <code>.kicad_sch</code>; they only add notes about what was not analyzed.</span></div>
+    <div class="step"><b>3. Read the report</b><span>Open any finding, see it on the board, and download the report as one HTML file.</span></div>
+  </div>
+
+  <div class="drop" id="drop">
+    <p class="big">Drop a <code>.kicad_pcb</code> file here</p>
+    <p class="sub">or</p>
+    <p><label class="btn solid" for="file">Choose a file</label>
+      <input type="file" id="file" accept=".kicad_pcb,.kicad_pro,.kicad_sch" multiple hidden></p>
+    <div class="examples" id="examples">
+      <span class="dim">No board handy? Try an example:</span>
+      <button class="btn" data-example="stm32_usb_dev">stm32_usb_dev</button>
+      <button class="btn" data-example="flawed_reference">flawed_reference</button>
+      <button class="btn" data-example="mixed_realistic_board">mixed_realistic_board</button>
+      <button class="btn" data-example="high_quality_reference">high_quality_reference</button>
+    </div>
+    <div class="privacy"><span>Runs in your browser</span><span>Nothing is uploaded</span><span>No sign-up</span><span>No AI calls</span></div>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"><span id="statusText"></span><div class="bar"><i id="barFill"></i></div></div>
+
+  <section class="result" id="result" aria-label="Result">
+    <div class="summary">
+      <div class="score" id="rScore"></div>
+      <div>
+        <div id="rName" style="font-weight:600"></div>
+        <div class="counts" id="rCounts"></div>
+      </div>
+      <div class="actions">
+        <button class="btn solid" id="dl">Download report</button>
+        <button class="btn" id="tab">Open in new tab</button>
+      </div>
+    </div>
+    <div class="notes" id="rNotes" hidden></div>
+    <iframe id="frame" title="PCBInsight report for your board" sandbox="allow-scripts allow-popups"></iframe>
+  </section>
+
+  <details class="more">
+    <summary>How this works, and what it does not do</summary>
+    <ul>
+      <li>The page downloads the Python runtime (Pyodide, from <code>cdn.jsdelivr.net</code>, about 10 MB the first time, then cached) and the PCBInsight engine from this site (about 65 KB). Your board is read from your disk into the page's memory and analyzed there.</li>
+      <li>It is the same parser, checks, scoring and report code as the command-line tool, bundled from the repository by <code>backend/scripts/build_site_data.py</code>.</li>
+      <li>No AI review here: that needs your own API key and runs from the command line or the local dashboard. The findings and the score do not depend on it.</li>
+      <li>Only the layout is analyzed: schematics, netlists, pad shapes and copper arcs are not read. Anything skipped on your board is listed above the report.</li>
+      <li>The score has no pass threshold and is not a certification. Findings with a rule weight below 0.5 are possibilities to check by hand.</li>
+    </ul>
+  </details>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js" integrity="sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo" crossorigin="anonymous"></script>
+<script>
+(function () {
+  "use strict";
+  var PY = [
+    "import json, pathlib, shutil, sys",
+    "sys.path.insert(0, '/engine')",
+    "from app.parser.kicad_project import find_project_files, parse_board, BoardParseError, MultipleBoardsError",
+    "from app.analysis import run_all_checks",
+    "from app.analysis.scoring import score as compute_score",
+    "from app.reports.interactive_report import render",
+    "NOTE = ('Generated in your browser by the PCBInsight engine. The file was not uploaded anywhere. '",
+    "        'No AI review was run; the findings and score come entirely from the deterministic checks.')",
+    "def analyze(folder):",
+    "    d = pathlib.Path(folder)",
+    "    try:",
+    "        files = find_project_files(d)",
+    "        board = parse_board(files['pcb'], d)",
+    "    except (BoardParseError, MultipleBoardsError, FileNotFoundError) as exc:",
+    "        return json.dumps({'error': str(exc).replace(str(d) + '/', '').replace(str(d), 'the selection')})",
+    "    issues = run_all_checks(board)",
+    "    sc = compute_score(issues)",
+    "    html = render(board, issues, sc, None, demo_note=NOTE, brand_label='report')",
+    "    counts = {}",
+    "    for i in issues:",
+    "        counts[i.severity.value] = counts.get(i.severity.value, 0) + 1",
+    "    return json.dumps({'name': board.name, 'score': sc.overall, 'counts': counts, 'total': len(issues),",
+    "                       'limitations': board.limitations, 'html': html})"
+  ].join("\n");
+
+  var ORDER = ["critical", "high", "medium", "low", "info"];
+  var drop = document.getElementById("drop"), input = document.getElementById("file");
+  var statusBox = document.getElementById("status"), statusText = document.getElementById("statusText"), barFill = document.getElementById("barFill");
+  var result = document.getElementById("result"), frame = document.getElementById("frame");
+  var pyReady = null, lastUrl = null, lastName = "board";
+
+  function setStatus(text, pct, isErr) {
+    statusBox.classList.add("show");
+    statusBox.classList.toggle("err", !!isErr);
+    statusText.textContent = text;
+    barFill.style.width = (pct || 0) + "%";
+    barFill.parentNode.style.display = isErr || pct >= 100 ? "none" : "block";
+  }
+
+  function engine() {
+    if (pyReady) return pyReady;
+    pyReady = (async function () {
+      setStatus("Loading the Python runtime (about 10 MB the first time, cached after that)…", 10);
+      var py = await loadPyodide();
+      setStatus("Loading pydantic…", 45);
+      await py.loadPackage(["pydantic"]);
+      setStatus("Loading the PCBInsight engine…", 75);
+      var zip = await fetch("engine/pcbinsight-engine.zip").then(function (r) {
+        if (!r.ok) throw new Error("could not download the engine (" + r.status + ")");
+        return r.arrayBuffer();
+      });
+      py.unpackArchive(zip, "zip", { extractDir: "/engine" });
+      py.runPython(PY);
+      return py;
+    })();
+    pyReady.catch(function () { pyReady = null; });
+    return pyReady;
+  }
+
+  async function run(files) {
+    var boards = files.filter(function (f) { return /\.kicad_pcb$/i.test(f.name); });
+    if (!boards.length) { setStatus("Please include a .kicad_pcb file. The .kicad_pro and .kicad_sch files are optional.", 100, true); return; }
+    result.classList.remove("show");
+    var started = performance.now();
+    try {
+      var py = await engine();
+      setStatus("Analyzing " + boards[0].name + "…", 90);
+      var dir = "/work/" + Date.now();
+      py.FS.mkdirTree(dir);
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        if (!/\.(kicad_pcb|kicad_pro|kicad_sch)$/i.test(f.name)) continue;
+        py.FS.writeFile(dir + "/" + f.name.replace(/[\\/]/g, "_"), new Uint8Array(await f.arrayBuffer()));
+      }
+      var out = JSON.parse(py.globals.get("analyze")(dir));
+      if (out.error) { setStatus("Could not read the board: " + out.error, 100, true); return; }
+      show(out, Math.round(performance.now() - started));
+    } catch (err) {
+      setStatus("Something went wrong: " + (err && err.message ? err.message.split("\n").slice(-2).join(" ") : err), 100, true);
+    }
+  }
+
+  function show(out, ms) {
+    lastName = out.name;
+    var score = document.getElementById("rScore");
+    score.innerHTML = out.score + "<small>/100</small>";
+    score.style.color = out.score >= 90 ? "var(--ok)" : out.score >= 75 ? "var(--warn)" : "var(--bad)";
+    document.getElementById("rName").textContent = out.name;
+    var parts = ["<span><b>" + out.total + "</b> finding" + (out.total === 1 ? "" : "s") + "</span>"];
+    ORDER.forEach(function (sev) { if (out.counts[sev]) parts.push("<span><b>" + out.counts[sev] + "</b> " + sev + "</span>"); });
+    parts.push("<span>analyzed in " + (ms < 100 ? "under 0.1" : (ms / 1000).toFixed(1)) + " s</span>");
+    document.getElementById("rCounts").innerHTML = parts.join("");
+    var notes = document.getElementById("rNotes");
+    if (out.limitations && out.limitations.length) {
+      notes.hidden = false;
+      notes.innerHTML = "<b>Input notes for this board</b><ul></ul>";
+      out.limitations.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; notes.querySelector("ul").appendChild(li); });
+    } else notes.hidden = true;
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(new Blob([out.html], { type: "text/html" }));
+    frame.srcdoc = out.html;
+    result.classList.add("show");
+    setStatus("Done. The report below was generated on this computer.", 100);
+    statusBox.classList.remove("show");
+    result.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.getElementById("dl").addEventListener("click", function () {
+    if (!lastUrl) return;
+    var a = document.createElement("a");
+    a.href = lastUrl; a.download = lastName + "_pcbinsight_report.html";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  document.getElementById("tab").addEventListener("click", function () { if (lastUrl) window.open(lastUrl, "_blank", "noopener"); });
+
+  input.addEventListener("change", function () { run(Array.prototype.slice.call(input.files)); input.value = ""; });
+  ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (e) { run(Array.prototype.slice.call(e.dataTransfer.files)); });
+
+  async function runExample(name) {
+    setStatus("Fetching example " + name + "…", 5);
+    try {
+      var r = await fetch("engine/examples/" + encodeURIComponent(name) + ".kicad_pcb");
+      if (!r.ok) throw new Error("example not found");
+      var blob = await r.blob();
+      await run([new File([blob], name + ".kicad_pcb")]);
+    } catch (err) { setStatus("Could not load the example: " + err.message, 100, true); }
+  }
+  document.getElementById("examples").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-example]");
+    if (b) runExample(b.getAttribute("data-example"));
+  });
+  var params = new URLSearchParams(location.search);
+  if (params.get("example") && /^[a-z0-9_]+$/.test(params.get("example"))) runExample(params.get("example"));
+})();
+</script>
+</body>
+</html>
