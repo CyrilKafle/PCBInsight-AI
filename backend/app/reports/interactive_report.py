@@ -94,7 +94,7 @@ def render(
         "overview": _view_overview(board, issues, score, groups, demo_note),
         "scores": _view_scores(score, issues, groups),
         "findings": _view_findings(issues, groups),
-        "ai-review": _view_ai(ai_review, ai_note),
+        "ai-review": _view_ai(ai_review, ai_note, issues),
         "board": _view_board(board, issues),
         "try-it": _view_try_it(),
     }
@@ -542,7 +542,8 @@ def _derivation_panel(score: EngineeringScore, issues: list[Issue], groups: list
         )
         label = first.id if len(group) == 1 else f"{group[0].id} to {group[-1].id}"
         rows.append(
-            f'<tr><td class="nowrap"><code>{escape(label)}</code></td><td>{escape(sub_)}</td>'
+            f'<tr><td class="nowrap"><button type="button" class="link-btn id-link" data-open-finding="{escape(first.id)}">'
+            f'<code>{escape(label)}</code></button></td><td>{escape(sub_)}</td>'
             f'<td class="num">&minus;{total:.1f}</td><td class="num">{calc}</td></tr>'
         )
     body = "\n".join(rows) or '<tr><td colspan="4" class="muted">No deductions.</td></tr>'
@@ -657,7 +658,7 @@ def _finding_card(gi: int, group: list[Issue]) -> str:
         id_html += f'<button type="button" class="link-btn" data-locate="{escape(first.id)}">Show on board</button>'
     unv = '<span class="unverified">unverified: check by hand</span>' if unverified else ""
     return f"""
-    <details class="finding" data-group="{gi}" data-sev="{first.severity.value}" data-cat="{escape(first.category)}" data-unverified="{1 if unverified else 0}" style="--sev:{color}">
+    <details class="finding" data-group="{gi}" data-ids="{escape(" ".join(i.id for i in group))}" data-sev="{first.severity.value}" data-cat="{escape(first.category)}" data-unverified="{1 if unverified else 0}" style="--sev:{color}">
       <summary>
         <span class="finding-sev">{escape(first.severity.value)}</span>
         <span class="finding-title">{title}</span>
@@ -684,7 +685,7 @@ def _finding_card(gi: int, group: list[Issue]) -> str:
 # --- AI review -------------------------------------------------------------------------
 
 
-def _view_ai(ai_review: str | None, ai_note: str | None = None) -> str:
+def _view_ai(ai_review: str | None, ai_note: str | None = None, issues: list[Issue] | None = None) -> str:
     intro = _intro(
         "What is this?",
         "<p>After the engine finishes, an LLM writes a short engineering review of the findings, the way a senior engineer "
@@ -706,7 +707,11 @@ def _view_ai(ai_review: str | None, ai_note: str | None = None) -> str:
         truncated = not re.search(r"[.!?)\]*`\"']$", text)
         if truncated and "\n\n" in text:
             text = text.rsplit("\n\n", 1)[0]
-        content = base._markdown_to_html(text)
+        content = base.link_finding_ids(
+            base._markdown_to_html(text),
+            issues or [],
+            lambda issue_id, target: f'<button type="button" class="link-btn id-link" data-open-finding="{issue_id}">{issue_id}</button>',
+        )
         if truncated:
             content += (
                 '<p class="truncation-note">The model reached its output limit, so one trailing incomplete '
@@ -968,6 +973,8 @@ _EXTRA_CSS = """
   .btn-primary { background: var(--accent); color: #04110f; border: 1px solid var(--accent); padding: 11px 18px; font-size: 0.875rem; font-weight: 600; min-height: 44px; }
   .btn-primary:hover { filter: brightness(1.08); }
   .link-btn { background: none; border: 0; color: var(--accent); padding: 4px 6px; font-size: 0.8125rem; text-decoration: underline; min-height: 32px; }
+  .link-btn.id-link { padding: 0; min-height: 0; font-size: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .link-btn.id-link code { font-size: 0.85em; }
 
   .view > h2 { margin-top: 20px; }
   .section-title { margin: 40px 0 16px; font-size: 1.25rem; }
@@ -1417,6 +1424,9 @@ _JS = r"""
   });
   var issueIndex = {};
   $$('.finding').forEach(function (card) {
+    (card.getAttribute('data-ids') || '').split(' ').forEach(function (fid) {
+      if (fid) issueIndex[fid] = { sev: card.getAttribute('data-sev'), text: $('.finding-title', card).textContent, card: card };
+    });
     $$('.members li', card).forEach(function (li) {
       var code = $('code', li), btn = $('[data-locate]', li), span = $('span', li);
       var id = btn && btn.getAttribute('data-locate');

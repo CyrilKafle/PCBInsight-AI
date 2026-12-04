@@ -10,8 +10,11 @@ All notable changes to this project are documented here. Format loosely follows 
 - **The AI review renders as formatted text** in the dashboard and the PDF instead of showing raw Markdown (`##`, `**`). The dashboard renderer builds React elements and never injects HTML.
 - **One visual style.** The dashboard, the downloadable HTML report and the architecture diagram use the same neutral black, grey and white palette and single typeface as the landing page. Severity and score colours are unchanged. The PDF title is left-aligned.
 - Remaining "confidence" wording in the demo text now says "rule weight". New screenshots of the board view, an expanded finding and the PDF; `docs/example_report.html` regenerated.
+- **Evidence cross-links.** In the HTML report and the demo, each finding ID in the score breakdown and every known finding ID cited in the AI review links to the card that shows it (grouped findings point at their group). Unknown IDs stay plain text. `tests/test_evidence_links.py`.
+- **Example boards page** on the site: four corpus boards with score, findings, type (all synthetic), license and download links.
+- README and `docs/design-system.md` rewritten for the current state; the dashboard's severity colours now match the reports exactly.
 - FastAPI is capped below 0.140: 0.165 with OpenTelemetry 1.46 breaks the test client.
-- Backend tests: 267 passing.
+- Backend tests: 271 passing.
 
 ### Changed (AI validation script, v1.1 item 7, prepared; the live run has not been done yet)
 - `backend/scripts/validate_ai.py` now runs the same checked review path as the API and records, per board, the review status (valid / repaired / withheld), attempts, every call's stop reason and completeness, and the unknown finding IDs cited on the first attempt (before any repair).

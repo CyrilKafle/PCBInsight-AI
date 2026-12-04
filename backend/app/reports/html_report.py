@@ -60,7 +60,7 @@ def render(board: Board, issues: list[Issue], score: EngineeringScore, ai_review
             input_limitations_html(board),
             _score_section(score, issues),
             _issues_section(issues),
-            _ai_review_section(ai_review),
+            _ai_review_section(ai_review, issues),
             _board_statistics_section(board),
             _footer(),
         ]
@@ -250,7 +250,7 @@ def _derivation(score: EngineeringScore, issues: list[Issue]) -> str:
             calc = "sum over findings"
         label = first.id if len(group) == 1 else f"{group[0].id} to {group[-1].id}"
         rows.append(
-            f'<tr><td class="nowrap"><code>{escape(label)}</code></td><td>{escape(subscore)}</td>'
+            f'<tr><td class="nowrap"><a href="#{finding_anchor(first.id)}"><code>{escape(label)}</code></a></td><td>{escape(subscore)}</td>'
             f'<td class="num">&minus;{total:.1f}</td><td class="num">{calc}</td></tr>'
         )
     body = "\n".join(rows) or '<tr><td colspan="4" class="muted">No deductions.</td></tr>'
@@ -314,6 +314,32 @@ def _issues_section(issues: list[Issue]) -> str:
     """
 
 
+# --- evidence cross-links -----------------------------------------------------
+
+
+def finding_anchor(issue_id: str) -> str:
+    """HTML id of the card that shows this finding (the first ID of its group)."""
+    return "finding-" + re.sub(r"[^A-Za-z0-9_-]", "", issue_id)
+
+
+def link_finding_ids(html: str, issues: list[Issue], make_link) -> str:
+    """Wrap every known finding ID that appears in the text of `html` (never
+    inside a tag) with make_link(issue_id, group_first_id), so a cited ID leads
+    to the finding card it refers to. Unknown IDs are left as plain text."""
+    target: dict[str, str] = {}
+    for group in _group_issues(issues):
+        for issue in group:
+            target[issue.id] = group[0].id
+    if not target:
+        return html
+    pattern = re.compile(r"\b(" + "|".join(re.escape(i) for i in sorted(target, key=len, reverse=True)) + r")\b")
+    parts = re.split(r"(<[^>]+>)", html)
+    for index, part in enumerate(parts):
+        if part and not part.startswith("<"):
+            parts[index] = pattern.sub(lambda m: make_link(m.group(1), target[m.group(1)]), part)
+    return "".join(parts)
+
+
 def _group_issues(issues: list[Issue]) -> list[list[Issue]]:
     """Group findings that share the same explanation and fix, so six copies
     of the same stub warning read as one finding listing six nets."""
@@ -356,7 +382,7 @@ def _group_card(group: list[Issue]) -> str:
         else ""
     )
     return f"""
-        <article class="finding" style="--sev:{color}">
+        <article class="finding" id="{finding_anchor(first.id)}" style="--sev:{color}">
           <div class="finding-head">
             {id_html}
             <span class="sev-tag">{escape(first.severity.value)}</span>
@@ -390,13 +416,17 @@ def _group_title(issue: Issue) -> str:
 # --- AI review ---------------------------------------------------------------
 
 
-def _ai_review_section(ai_review: str | None) -> str:
+def _ai_review_section(ai_review: str | None, issues: list[Issue] | None = None) -> str:
     if ai_review:
         text = ai_review.strip()
         truncated = not re.search(r"[.!?)\]*`\"']$", text)
         if truncated and "\n\n" in text:
             text = text.rsplit("\n\n", 1)[0]
-        content = _markdown_to_html(text)
+        content = link_finding_ids(
+            _markdown_to_html(text),
+            issues or [],
+            lambda issue_id, target: f'<a class="id-link" href="#{finding_anchor(target)}">{issue_id}</a>',
+        )
         if truncated:
             content += (
                 '<p class="truncation-note">The model reached its output limit, so one trailing '
@@ -721,6 +751,8 @@ _CSS = """
   .ai-body p, .ai-body li { font-size: 0.9375rem; max-width: 78ch; }
   .ai-body ul { padding-left: 20px; margin: 6px 0 10px; }
   .ai-body code { background: var(--surface-alt); padding: 1px 5px; border-radius: 2px; }
+  .id-link, .derivation a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .finding:target { outline: 2px solid var(--text-muted); outline-offset: 2px; }
   .truncation-note { font-family: var(--mono); font-size: 0.8125rem; color: var(--text-muted);
     border-top: 1px dashed var(--border); padding-top: 12px; margin-top: 18px; }
 

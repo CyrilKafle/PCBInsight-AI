@@ -63,7 +63,7 @@ Counted from the code at this commit.
 |---|---|
 | Check categories | 9 |
 | Deterministic checks | 28 |
-| Backend tests (all passing) | 267 |
+| Backend tests (all passing) | 271 |
 | Python in `backend/app/` | about 5,400 lines |
 | Python in `backend/tests/` | about 2,900 lines |
 | Validation corpus | 10 synthetic boards, each with its exact expected findings pinned in tests |
