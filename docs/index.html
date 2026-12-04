@@ -69,6 +69,7 @@ p{margin:0 0 14px}
 .steps li{counter-increment:s;position:relative;padding:12px 16px 12px 52px;border:1px solid var(--line);border-radius:5px;background:var(--panel);margin-bottom:8px}
 .steps li::before{content:counter(s);position:absolute;left:16px;top:12px;width:24px;height:24px;border:1px solid #555;border-radius:50%;text-align:center;font-size:13px;line-height:22px;color:var(--muted)}
 table{border-collapse:collapse;width:100%;font-size:14px}
+td.num,th.num{text-align:right;white-space:nowrap}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:500;font-size:13px}
 .shot{margin:0 0 28px}
@@ -111,6 +112,7 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     </details>
     <details open><summary>See it</summary>
       <a href="#screens" data-v="screens">Screenshots</a>
+      <a href="#boards" data-v="boards">Example boards</a>
       <a href="try-it-demo.html">Interactive demo</a>
     </details>
     <details open><summary>Engineering</summary>
@@ -195,7 +197,23 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     <figure class="shot"><img src="images/screenshots/issue-detail.png" alt="An expanded finding with severity, explanation, principle and suggested fix" loading="lazy"><figcaption>A finding opened up: why it matters, the principle, a suggested fix, the nets involved and the rule weight.</figcaption></figure>
     <figure class="shot"><img src="images/screenshots/ai-chat.png" alt="AI chat panel answering a question about the board" loading="lazy"><figcaption>Chat about the board. Answers come from the same findings summary as the review.</figcaption></figure>
     <figure class="shot"><img src="images/screenshots/pdf-report-page1.png" alt="First page of the PDF report" loading="lazy"><figcaption>First page of the PDF export.</figcaption></figure>
-    <div class="pager"><a href="#how">← How it works</a><a href="#checks">Next: Checks and scoring →</a></div>
+    <div class="pager"><a href="#how">← How it works</a><a href="#boards">Next: Example boards →</a></div>
+  </section>
+
+  <section class="view" id="v-boards" data-view="boards" hidden>
+    <h1>Example boards</h1>
+    <p class="lead">Four boards from the test corpus, picked to show the range: a clean board, a bad one, and two in between. Download any of them and run them yourself; the numbers below are what the current engine gives.</p>
+    <table>
+      <thead><tr><th>Board</th><th>What it is</th><th>Type</th><th class="num">Score</th><th>Findings</th><th>Download</th></tr></thead>
+      <tbody>
+        <tr><td><code>stm32_usb_dev</code></td><td>4-layer STM32 USB board, 18 parts, partly routed. The board used in the demo and screenshots.</td><td>Synthetic</td><td class="num">97</td><td>8 (2 medium, 6 low)</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/stm32_usb_dev/stm32_usb_dev.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/stm32_usb_dev">folder</a></td></tr>
+        <tr><td><code>flawed_reference</code></td><td>Deliberately poor 2-layer board that trips most check categories at once.</td><td>Synthetic</td><td class="num">81</td><td>24 (5 high, 13 medium, 6 low)</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/flawed_reference/flawed_reference.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/flawed_reference">folder</a></td></tr>
+        <tr><td><code>mixed_realistic_board</code></td><td>Mostly solid 2-layer board with a few realistic slips.</td><td>Synthetic</td><td class="num">97</td><td>4 (1 high, 1 medium, 2 low)</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/mixed_realistic_board/mixed_realistic_board.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/mixed_realistic_board">folder</a></td></tr>
+        <tr><td><code>high_quality_reference</code></td><td>Clean 2-layer board. The engine should find nothing, and it finds nothing.</td><td>Synthetic</td><td class="num">100</td><td>0</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/high_quality_reference/high_quality_reference.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/high_quality_reference">folder</a></td></tr>
+      </tbody>
+    </table>
+    <p class="sub"><strong>Synthetic</strong> means the board was written as test input for this tool, to hit known check thresholds. None of them is a real product or a manufactured board, so these scores show the engine working, not how it does on real designs. No real or manufactured board is in the set yet. All four are MIT licensed like the rest of the repository. The full corpus of 10 boards and what each one is for is in <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/README.md">examples/README.md</a>.</p>
+    <div class="pager"><a href="#screens">← Screenshots</a><a href="#checks">Next: Checks and scoring →</a></div>
   </section>
 
   <section class="view" id="v-checks" data-view="checks" hidden>
@@ -219,7 +237,7 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     <h2>How the score is computed</h2>
     <p>Each finding takes points off one area: severity points × rule weight. Each evaluated area starts at 100. The overall score is the average of the evaluated areas, rounded once at the end. An area with no checks feeding it (currently Documentation) shows N/A and is left out of the average. Every report includes the full list of deductions, so the numbers can be checked by hand.</p>
     <p class="sub">In the demo you can tick findings as fixed and watch the score recompute with the same formula the engine uses.</p>
-    <div class="pager"><a href="#screens">← Screenshots</a><a href="#ai">Next: The AI layer →</a></div>
+    <div class="pager"><a href="#boards">← Example boards</a><a href="#ai">Next: The AI layer →</a></div>
   </section>
 
   <section class="view" id="v-ai" data-view="ai" hidden>
