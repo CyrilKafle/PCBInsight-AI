@@ -30,7 +30,12 @@ def _same(path: Path, data: bytes) -> bool:
         return False
     on_disk = path.read_bytes()
     if path.suffix == ".zip":
-        return on_disk == data
+        # Compare the files inside: compressed bytes differ between zlib builds.
+        def contents(blob: bytes) -> dict[str, bytes]:
+            with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+                return {name: zf.read(name) for name in zf.namelist()}
+
+        return contents(on_disk) == contents(data)
     # Text files may be checked out with CRLF line endings on Windows.
     crlf, lf = bytes([13, 10]), bytes([10])
     return on_disk.replace(crlf, lf) == data.replace(crlf, lf)
