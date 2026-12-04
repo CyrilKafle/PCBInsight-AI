@@ -91,10 +91,11 @@ HEDGE_WORDS = (
 )
 CHAT_QUESTION = "What is the single most important thing to fix on this board, and why?"
 
-# Standard per-MTok USD prices. Check them against the provider's current price
-# list before a paid run; a model missing here reports cost as unknown.
+# Standard per-MTok USD prices (first-party API, checked 2026-12-04). Check them
+# against the provider's current price list before a paid run; a model missing
+# here reports cost as unknown.
 PRICING_PER_MTOK = {
-    "api-model": {"input": 3.00, "output": 15.00},
+    "api-model": {"input": 2.00, "output": 10.00},
 }
 
 
