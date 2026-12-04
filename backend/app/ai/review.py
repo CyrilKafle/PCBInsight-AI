@@ -254,13 +254,22 @@ class MissingApiKeyError(RuntimeError):
     """Raised when no API key is configured. Subclasses RuntimeError for backward compatibility."""
 
 
+def has_credentials() -> bool:
+    """True when the SDK can find a credential: ANTHROPIC_API_KEY, an auth
+    token, or a profile saved by `ant auth login`."""
+    client = anthropic.Anthropic()
+    return bool(client.api_key or client.auth_token or client.credentials)
+
+
 def _default_client() -> anthropic.Anthropic:
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    client = anthropic.Anthropic()
+    if not (client.api_key or client.auth_token or client.credentials):
         raise MissingApiKeyError(
-            "ANTHROPIC_API_KEY is not set. Set it in the environment, or pass an "
-            "explicit `client` argument (e.g. a fake/mock client for testing)."
+            "No Anthropic credentials found: ANTHROPIC_API_KEY is not set and no "
+            "`ant auth login` profile exists. Set one, or pass an explicit `client` "
+            "argument (e.g. a fake/mock client for testing)."
         )
-    return anthropic.Anthropic()
+    return client
 
 
 def _extract_text(response) -> str:

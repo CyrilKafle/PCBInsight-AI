@@ -434,8 +434,10 @@ def main(argv: list[str] | None = None) -> int:
     if PRICING_PER_MTOK.get(DEFAULT_MODEL) is None and not args.allow_unknown_price:
         sys.exit(f"No price entry for {DEFAULT_MODEL}; cost would be unknown. Add it or pass --allow-unknown-price.")
     _load_key_from_env_file()
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("No ANTHROPIC_API_KEY found (environment or backend/.env). Aborting.")
+    from app.ai.review import has_credentials
+
+    if not has_credentials():
+        sys.exit("No Anthropic credentials found (ANTHROPIC_API_KEY, backend/.env, or `ant auth login`). Aborting.")
 
     results: list[dict] = []
     spent = 0.0

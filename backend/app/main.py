@@ -173,10 +173,10 @@ async def review(files: list[UploadFile], include_ai_review: bool = Form(False))
                     message=_withheld_message(checked.problems),
                 )
         except MissingApiKeyError:
-            logger.warning("AI review skipped: ANTHROPIC_API_KEY is not set")
+            logger.warning("AI review skipped: no Anthropic credentials (ANTHROPIC_API_KEY or ant auth login)")
             ai_error = AiError(
                 category="not_configured",
-                message="ANTHROPIC_API_KEY is not set, so no LLM explanation was generated.",
+                message="No Anthropic credentials are set (ANTHROPIC_API_KEY or `ant auth login`), so no LLM explanation was generated.",
             )
         except Exception as exc:  # noqa: BLE001 -- the deterministic result must survive any LLM failure
             # Log only the error type and HTTP status (if any): provider error text can echo request

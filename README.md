@@ -92,7 +92,7 @@ python -m app.cli review ../examples/simple_board
 # Every board in a folder -> reports/<board>/report.html plus reports/summary.html
 python -m app.cli review path/to/boards/ --out reports/
 
-# Also write the optional LLM explanation (needs ANTHROPIC_API_KEY)
+# Also write the optional LLM explanation (needs `ant auth login` or ANTHROPIC_API_KEY)
 python -m app.cli review ../examples/simple_board --ai
 
 # Install as a `pcbinsight` command
