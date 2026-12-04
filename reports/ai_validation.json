@@ -2,7 +2,7 @@
   "schema_version": 2,
   "generated_at": "2026-12-04T20:19:58.185704+00:00",
   "model": "the API model set in PCBINSIGHT_MODEL (local setting)",
-  "git_commit": "925b51316234a2aa16c7fd0c2d10ef42449abaa2",
+  "git_commit": "fced162741bccce85b5a7c5cca2faab69a56c6a5",
   "git_tag": "v1.0.0",
   "pricing_per_mtok_usd": {
     "input": 2.0,

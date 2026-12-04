@@ -1,7 +1,7 @@
 # AI Validation Report
 
 Generated 2026-12-04T20:19:58.185704+00:00 against the API model set in PCBINSIGHT_MODEL (local setting) via `backend/scripts/validate_ai.py` (report schema 2).
-Repo state: commit `925b51316234`, tag `v1.0.0`.
+Repo state: commit `fced162741bc`, tag `v1.0.0`.
 
 Each review goes through the same citation and completeness checks as the API (one repair attempt, then withhold). "First-attempt unknown IDs" counts invented finding IDs before any repair. Hedging is checked per low-weight finding (rule weight < 0.5) with a word list, so read any "unhedged" result. Passing these checks does not prove every sentence is supported by the findings.
 
