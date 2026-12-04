@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format loosely follows 
 
 ## [Unreleased]
 
+### Added (project site, December 2026)
+- **Check your own board** (`docs/check.html`): the real parser, checks, scoring and interactive report run in the browser with Pyodide. The file is read into the page and never uploaded. Example boards load with one click (`check.html?example=...`). The report is shown in a sandboxed frame and can be downloaded as one HTML file.
+- **Generated site data** (`backend/scripts/build_site_data.py`): the engine bundle for the browser, a catalog of every check read from the check modules' source (thresholds, severities, rule weights, fixes), a stage-by-stage walkthrough of one real board, and the scoring constants and known-limits wording. `tests/test_site_data.py` fails when any of it is out of date and runs the bundled engine on its own to confirm it gives the same score.
+- **Site pages**: an interactive "How it works" walkthrough, a searchable check catalog, a scoring page with a worked example that recomputes the engine's score, a comparison with KiCad DRC, fab DFM checkers and general chatbots, a validation page, an FAQ and a limits page ("do not rely on it for"). Ideas taken from comparable tools' sites: a file drop on the page with a privacy promise, a "what it checks" list, numbered how-to steps, a comparison table, an FAQ, and a "when not to use it" section.
+- The HTML reports no longer import matplotlib unless a chart is drawn (only the PDF draws charts). The interactive report takes a `brand_label`, and its overview wording changes for a user's own board.
+- Backend tests: 276 passing.
+
 ### Changed (LLM settings and the live validation run, v1.1 item 7, December 2026)
 - **Local settings only.** The API key, the model ID and its prices are read from the environment or `backend/.env` (gitignored), through `app/settings.py`; `backend/.env.example` lists them with no values. Signing in with `ant auth login` works as an alternative to an API key. The repository no longer names a model.
 - **Live validation run done** (`reports/ai_validation.md`). A first run showed the length limits were too low: 11 calls stopped at `max_tokens`, so 2 reviews were withheld and 3 needed a repair. Review and chat limits were raised (800 to 2000 and 500 to 1000 tokens) and both prompts now ask for a length. The rerun: 6 of 6 reviews valid on the first attempt, 0 incomplete calls, 0 invented finding IDs in reviews or chat answers. Both runs together cost $0.29.

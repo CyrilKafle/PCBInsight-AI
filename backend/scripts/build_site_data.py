@@ -4,6 +4,7 @@
     docs/engine/examples/*.kicad_pcb     example boards the checker can load
     docs/data/checks.json                catalog of every check, read from the check modules
     docs/data/pipeline.json              each pipeline stage for one real board
+    docs/data/site.json                  scoring constants and the known-limits wording
 
 Run from backend/:  PYTHONPATH=. python scripts/build_site_data.py
 tests/test_site_data.py fails when any of these is out of date.
@@ -34,6 +35,7 @@ ENGINE_ZIP = DOCS / "engine" / "pcbinsight-engine.zip"
 EXAMPLES_OUT = DOCS / "engine" / "examples"
 CHECKS_JSON = DOCS / "data" / "checks.json"
 PIPELINE_JSON = DOCS / "data" / "pipeline.json"
+SITE_JSON = DOCS / "data" / "site.json"
 
 # Engine files the browser needs: parser, models, checks, scoring and the HTML
 # report. Not the API server, the CLI, the PDF writer or the LLM client.
@@ -81,6 +83,29 @@ def example_files() -> dict[str, bytes]:
 # --- check catalog (read from the check modules' source) ---------------------------------
 
 
+_PLACEHOLDERS = {
+    "a.footprint.reference": "part A", "b.footprint.reference": "part B",
+    "component.footprint.reference": "part", "ic.footprint.reference": "IC",
+    "nearest.footprint.reference": "capacitor", "component.footprint.rotation": "angle",
+    "component.kind": "part type", "ic.kind": "part type", "net.name": "net", "net_name": "net",
+    "positive.name": "net+", "negative.name": "net-", "power_net": "power net", "names": "net names",
+    "fraction * 100": "percent", "trace.width": "width", "total_length": "length", "edge_distance": "distance",
+    "diff": "difference", "threshold": "limit", "count": "n", "len(ground_nets)": "n",
+}
+
+
+def _placeholder(field: ast.FormattedValue, module) -> str:
+    """A readable stand-in for an f-string field: the real value for a module
+    constant (a threshold), otherwise a short name in brackets."""
+    source = ast.unparse(field.value)
+    value = getattr(module, source, None)
+    if source.isupper() and isinstance(value, (int, float)):
+        return f"{value:g}"
+    if source.startswith("len("):
+        return "[n]"
+    return f"[{_PLACEHOLDERS.get(source, source.split('.')[-1])}]"
+
+
 def _text(node: ast.AST | None, module) -> str | None:
     """A string argument as written: literals kept, f-string fields shown as …"""
     if node is None:
@@ -88,7 +113,7 @@ def _text(node: ast.AST | None, module) -> str | None:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.JoinedStr):
-        return "".join(v.value if isinstance(v, ast.Constant) else "…" for v in node.values)
+        return "".join(v.value if isinstance(v, ast.Constant) else _placeholder(v, module) for v in node.values)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         left, right = _text(node.left, module), _text(node.right, module)
         return (left or "") + (right or "")
@@ -255,6 +280,22 @@ def pipeline() -> dict:
     }
 
 
+def site_facts() -> dict:
+    from app.models.issue import Severity
+    from app.reports.coverage import KNOWN_LIMITS, NA_SENTENCE
+    from app.reports.html_report import _CONFIDENCE_FLOOR
+
+    return {
+        "severity_points": {sev.value: severity_points(sev) for sev in Severity},
+        "evaluated_areas": list(EVALUATED_SUBSCORES),
+        "category_area": {cat: subscore_for(cat) for cat in CATEGORY_LABELS},
+        "category_labels": CATEGORY_LABELS,
+        "known_limits": list(KNOWN_LIMITS),
+        "na_sentence": NA_SENTENCE,
+        "low_weight_line": _CONFIDENCE_FLOOR,
+    }
+
+
 def _json(data) -> str:
     return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
 
@@ -264,6 +305,7 @@ def outputs() -> dict[Path, bytes]:
         ENGINE_ZIP: engine_zip_bytes(),
         CHECKS_JSON: _json(check_catalog()).encode("utf-8"),
         PIPELINE_JSON: _json(pipeline()).encode("utf-8"),
+        SITE_JSON: _json(site_facts()).encode("utf-8"),
     }
     for name, data in example_files().items():
         files[EXAMPLES_OUT / name] = data

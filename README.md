@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-555.svg)](LICENSE)
 [![Site](https://img.shields.io/badge/site-cyrilkafle.github.io%2FPCBInsight--AI-555.svg)](https://cyrilkafle.github.io/PCBInsight-AI/)
 
-**[Project site](https://cyrilkafle.github.io/PCBInsight-AI/)** · **[Interactive demo](https://cyrilkafle.github.io/PCBInsight-AI/try-it-demo.html)** · **[Example report](https://cyrilkafle.github.io/PCBInsight-AI/example_report.html)**
+**[Project site](https://cyrilkafle.github.io/PCBInsight-AI/)** · **[Check your own board](https://cyrilkafle.github.io/PCBInsight-AI/check.html)** (runs in the browser, nothing uploaded) · **[Demo report](https://cyrilkafle.github.io/PCBInsight-AI/try-it-demo.html)** · **[Check catalog](https://cyrilkafle.github.io/PCBInsight-AI/#checks)**
 
 PCBInsight reads a KiCad `.kicad_pcb` file, runs 28 deterministic engineering checks on it, and gives the board a 0 to 100 score with the reasoning behind every point. Each finding comes with a severity, the engineering principle involved, a suggested fix and its location on the board. An optional LLM layer can then explain the results in plain language, but it only receives a summary of the findings and never the board itself, and every finding ID it cites is checked in code.
 
@@ -15,7 +15,7 @@ It does not replace KiCad's Design Rule Check. DRC checks clearances and connect
 
 ## Status
 
-v1.1 in progress on `master`: the deterministic engine, scoring, reports, dashboard and CLI are complete and tested. The public demo is a report generated ahead of time, not a hosted analysis service; the dashboard runs locally. See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
+v1.1 on `master`: the deterministic engine, scoring, reports, dashboard and CLI are complete and tested. The project site can run the same engine on your own board in the browser (Python via Pyodide), so the file never leaves your computer; the dashboard and the optional AI review run locally. See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release.
 
 ## What it does
 
@@ -50,7 +50,7 @@ Captured from the dashboard running on `examples/stm32_usb_dev`, a synthetic 4-l
 backend/    FastAPI service and CLI: parser, checks, scoring, LLM layer, HTML and PDF reports
 frontend/   React + TypeScript + Tailwind dashboard
 examples/   Validation corpus: 10 boards, each written to test something specific
-docs/       Project site, demo, architecture and validation notes
+docs/       Project site, in-browser checker, demo report, architecture and validation notes
 ```
 
 Design rationale and the full catalogue of checks: [`DESIGN.md`](DESIGN.md). Why the main architectural decisions were made: [`docs/ENGINEERING_DECISIONS.md`](docs/ENGINEERING_DECISIONS.md). How the engine and the LLM layer are validated: [`docs/VALIDATION.md`](docs/VALIDATION.md).
@@ -63,7 +63,7 @@ Counted from the code at this commit.
 |---|---|
 | Check categories | 9 |
 | Deterministic checks | 28 |
-| Backend tests (all passing) | 271 |
+| Backend tests (all passing) | 276 |
 | Python in `backend/app/` | about 5,400 lines |
 | Python in `backend/tests/` | about 2,900 lines |
 | Validation corpus | 10 synthetic boards, each with its exact expected findings pinned in tests |

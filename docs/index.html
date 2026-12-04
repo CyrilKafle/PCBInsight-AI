@@ -4,33 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PCBInsight AI · KiCad design review</title>
-<meta name="description" content="PCBInsight AI by Cyril Kafle: a design-review tool for KiCad boards. 28 deterministic checks find the problems; an optional AI layer only explains what the checks found.">
+<meta name="description" content="PCBInsight AI by Cyril Kafle: a design-review tool for KiCad boards. 28 deterministic checks find the problems, every point of the score is explained, and you can run it on your own board in the browser without uploading it.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23111%27/%3E%3Cpath d=%27M2 8h4l2-4 2 8 2-4h2%27 stroke=%27%23ddd%27 fill=%27none%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#0f0f0f;--panel:#161616;--panel2:#1d1d1d;--line:#2b2b2b;--text:#e6e6e6;--muted:#a0a0a0;--dim:#6e6e6e;
   --sans:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  --critical:#ff5d5d;--high:#ff7b72;--medium:#f0883e;--low:#e3b341;--info:#8b96a5;--ok:#3fb98a;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.6 var(--sans)}
 a{color:var(--text);text-underline-offset:3px}
 a:hover{color:#fff}
 code{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 4px}
-pre{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;overflow-x:auto;line-height:1.5}
-img{max-width:100%;display:block}
+pre{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;overflow-x:auto;line-height:1.5;margin:0 0 14px}
+img{max-width:100%;height:auto;display:block}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 .app{display:grid;grid-template-columns:232px 1fr;grid-template-rows:52px 1fr;height:100vh}
-.top{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}
-.brand{font-weight:600;letter-spacing:.01em;text-decoration:none}
+.top{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-weight:600;letter-spacing:.01em;text-decoration:none;margin-right:4px}
 .brand span{color:var(--muted);font-weight:400}
 .top .sp{flex:1}
-.top a.btn{font-size:13px}
-.btn{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);text-decoration:none;font-size:14px}
-.btn:hover{border-color:#777}
+.btn{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--text);text-decoration:none;font:inherit;font-size:14px;cursor:pointer;line-height:1.4}
+.btn:hover{border-color:#777;color:#fff}
 .btn.solid{background:#e6e6e6;color:#111;border-color:#e6e6e6}
 .btn.solid:hover{background:#fff;color:#000}
+.top .btn{font-size:13px}
 .menu-toggle{display:none;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 10px;font:inherit;font-size:13px}
 
 nav.side{border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:10px 0 24px}
@@ -44,16 +45,17 @@ nav.side a{display:block;padding:6px 18px 6px 26px;font-size:14px;color:var(--mu
 nav.side a:hover{color:var(--text);background:var(--panel2)}
 nav.side a.on{color:#fff;background:var(--panel2);border-left-color:#e6e6e6}
 nav.side a.ext::after{content:" \2197";color:var(--dim);font-size:12px}
+nav.side a.page::after{content:" \2192";color:var(--dim);font-size:12px}
 nav.side .foot{padding:14px 18px 0;margin-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
 
 main{overflow-y:auto;padding:28px 36px 64px}
-.view{max-width:880px}
+.view{max-width:920px}
 .view[hidden]{display:none}
 h1{font-size:28px;line-height:1.25;margin:0 0 10px;font-weight:600}
-h2{font-size:20px;margin:32px 0 10px;font-weight:600}
+h2{font-size:20px;margin:34px 0 10px;font-weight:600}
 h3{font-size:16px;margin:0 0 6px;font-weight:600}
 p{margin:0 0 14px}
-.lead{font-size:17px;color:var(--muted);max-width:760px}
+.lead{font-size:17px;color:var(--muted);max-width:780px}
 .sub{color:var(--muted)}
 .dim{color:var(--dim);font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
@@ -63,36 +65,94 @@ p{margin:0 0 14px}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:14px 16px}
 .card p:last-child{margin-bottom:0}
+a.card{display:block;text-decoration:none}
+a.card:hover{border-color:#555}
+a.card .go{float:right;color:var(--dim)}
 .kpi .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .kpi .l{color:var(--muted);font-size:13px}
-.steps{counter-reset:s;list-style:none;padding:0;margin:0}
-.steps li{counter-increment:s;position:relative;padding:12px 16px 12px 52px;border:1px solid var(--line);border-radius:5px;background:var(--panel);margin-bottom:8px}
-.steps li::before{content:counter(s);position:absolute;left:16px;top:12px;width:24px;height:24px;border:1px solid #555;border-radius:50%;text-align:center;font-size:13px;line-height:22px;color:var(--muted)}
+.trust{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px;margin:-4px 0 18px}
+.trust span::before{content:"\2713  ";color:var(--ok)}
 table{border-collapse:collapse;width:100%;font-size:14px}
-td.num,th.num{text-align:right;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:500;font-size:13px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:5px}
+.table-wrap table th{background:var(--panel)}
 .shot{margin:0 0 28px}
 .shot img{border:1px solid var(--line);border-radius:4px}
 .shot figcaption{margin-top:8px;color:var(--muted);font-size:14px}
-.pager{display:flex;justify-content:space-between;gap:10px;margin-top:40px;padding-top:16px;border-top:1px solid var(--line)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:44px;padding-top:16px;border-top:1px solid var(--line)}
 .pager a{font-size:14px}
 .note{border-left:3px solid #666;background:var(--panel);padding:10px 14px;border-radius:3px;color:var(--muted);font-size:14px;margin:16px 0}
+.note b{color:var(--text)}
+.yes{color:var(--ok)}
+.no{color:var(--dim)}
+.sev{display:inline-block;font-size:12px;padding:0 7px;border-radius:9px;border:1px solid currentColor;line-height:18px;white-space:nowrap;margin:1px 2px 1px 0}
+.sev.critical{color:var(--critical)}.sev.high{color:var(--high)}.sev.medium{color:var(--medium)}.sev.low{color:var(--low)}.sev.info{color:var(--info)}
 
+/* how it works stepper */
+.stepper{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:18px 0 0;counter-reset:st}
+.stepper button{counter-increment:st;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--muted);font:inherit;font-size:13px;padding:9px 8px;text-align:left;cursor:pointer;line-height:1.3}
+.stepper button::before{content:counter(st);display:block;font-size:12px;color:var(--dim);margin-bottom:2px}
+.stepper button:hover{border-color:#555;color:var(--text)}
+.stepper button[aria-selected="true"]{background:var(--panel2);border-color:#e6e6e6;color:#fff}
+.stage{border:1px solid var(--line);border-top:0;border-radius:0 0 5px 5px;background:var(--panel);padding:16px 18px;margin-top:-1px}
+.stage-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.stage pre{max-height:340px;background:var(--bg)}
+.stage .facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;color:var(--muted);font-size:14px}
+.stage .facts b{color:var(--text);font-variant-numeric:tabular-nums}
+.stage table{font-size:13px}
+.stage .nav{display:flex;justify-content:space-between;margin-top:12px}
+.flowline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--dim);font-size:13px;margin:6px 0 0}
+.flowline span{border:1px solid var(--line);border-radius:3px;padding:1px 7px;color:var(--muted)}
+
+/* catalog */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+.toolbar input{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--text);font:inherit;font-size:14px;padding:7px 10px}
+.toolbar input:focus{border-color:#888;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--muted);font:inherit;font-size:13px;padding:3px 11px;cursor:pointer}
+.chip:hover{color:var(--text);border-color:#555}
+.chip[aria-pressed="true"]{background:#e6e6e6;color:#111;border-color:#e6e6e6}
+.check{border:1px solid var(--line);border-radius:5px;background:var(--panel);margin-bottom:6px}
+.check summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:9px 14px}
+.check summary::-webkit-details-marker{display:none}
+.check summary:hover{background:var(--panel2)}
+.check .cat{color:var(--muted);font-size:13px}
+.check .ttl{font-size:14px}
+.check .meta{white-space:nowrap;text-align:right}
+.check .body{padding:4px 14px 14px;border-top:1px solid var(--line);font-size:14px}
+.check .body dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:10px 0 0}
+.check .body dt{color:var(--muted)}
+.check .body dd{margin:0}
+.empty{color:var(--muted);padding:12px 0}
+
+/* faq */
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--dim);font-weight:400}
+.faq details[open] summary::after{content:"\2212"}
+.faq details p{color:var(--muted);margin:0 0 14px}
+
+@media (max-width:980px){.stepper{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:860px){
   .app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr;height:auto;min-height:100vh}
   .top{grid-column:1}
   .menu-toggle{display:inline-block}
-  .top .gh{display:none}
+  .top .hide-sm{display:none}
   nav.side{display:none;border-right:0;border-bottom:1px solid var(--line)}
   nav.side.open{display:block}
   main{padding:20px 16px 48px;overflow:visible}
   .g2,.g3,.g4{grid-template-columns:1fr 1fr}
+  .check summary{grid-template-columns:1fr auto}
+  .check .cat{display:none}
+  .check .body dl{grid-template-columns:1fr}
 }
-@media (max-width:520px){.g2,.g3,.g4{grid-template-columns:1fr}h1{font-size:23px}.brand span{display:none}.top .btn{white-space:nowrap}}
+@media (max-width:520px){.g2,.g3,.g4{grid-template-columns:1fr}.g4.kpis{grid-template-columns:1fr 1fr}h1{font-size:23px}.brand span{display:none}.stepper{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){nav.side summary::after{transition:none}}
 </style>
-<noscript><style>.view[hidden]{display:block}.pager{display:none}</style></noscript>
+<noscript><style>.view[hidden]{display:block}.pager,.js-only{display:none}</style></noscript>
 </head>
 <body>
 <div class="app">
@@ -100,205 +160,283 @@ th{color:var(--muted);font-weight:500;font-size:13px}
     <button class="menu-toggle" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
     <a class="brand" href="#overview">PCBInsight AI <span>· KiCad design review</span></a>
     <span class="sp"></span>
-    <a class="btn" href="try-it-demo.html">Try the demo</a>
-    <a class="btn gh" href="https://github.com/CyrilKafle/PCBInsight-AI">GitHub</a>
+    <a class="btn solid" href="check.html">Check your board</a>
+    <a class="btn hide-sm" href="try-it-demo.html">Demo report</a>
+    <a class="btn hide-sm" href="https://github.com/CyrilKafle/PCBInsight-AI">GitHub</a>
   </header>
 
   <nav class="side" id="side" aria-label="Sections">
-    <details open><summary>Project</summary>
+    <details open><summary>Start</summary>
       <a href="#overview" data-v="overview">Overview</a>
-      <a href="#idea" data-v="idea">The idea</a>
       <a href="#how" data-v="how">How it works</a>
+      <a href="#why" data-v="why">Why it's different</a>
     </details>
-    <details open><summary>See it</summary>
-      <a href="#screens" data-v="screens">Screenshots</a>
+    <details open><summary>Try it</summary>
+      <a class="page" href="check.html">Check your own board</a>
+      <a class="page" href="try-it-demo.html">Demo report</a>
       <a href="#boards" data-v="boards">Example boards</a>
-      <a href="try-it-demo.html">Interactive demo</a>
+      <a href="#screens" data-v="screens">Screenshots</a>
     </details>
     <details open><summary>Engineering</summary>
-      <a href="#checks" data-v="checks">Checks and scoring</a>
+      <a href="#checks" data-v="checks">Check catalog</a>
+      <a href="#scoring" data-v="scoring">Scoring</a>
       <a href="#ai" data-v="ai">The AI layer</a>
+      <a href="#validation" data-v="validation">Validation</a>
       <a href="#architecture" data-v="architecture">Architecture</a>
-      <a href="#numbers" data-v="numbers">By the numbers</a>
-      <a href="#run" data-v="run">Running it</a>
+      <a href="#run" data-v="run">Running it locally</a>
+    </details>
+    <details open><summary>Help</summary>
+      <a href="#faq" data-v="faq">FAQ</a>
+      <a href="#limits" data-v="limits">Limits</a>
     </details>
     <details><summary>Documentation</summary>
       <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/DESIGN.md">Design rationale</a>
       <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/ENGINEERING_DECISIONS.md">Engineering decisions</a>
-      <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/ARCHITECTURE.md">Architecture notes</a>
-      <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/VALIDATION.md">Validation</a>
-      <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/examples/README.md">Validation corpus</a>
+      <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/SUPPORTED.md">What the parser reads</a>
+      <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/VALIDATION.md">Validation notes</a>
       <a class="ext" href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/CHANGELOG.md">Changelog</a>
     </details>
     <details open><summary>About</summary>
       <a href="#about" data-v="about">About me</a>
       <a class="ext" href="https://cyrilkafle.github.io/">Portfolio</a>
     </details>
-    <div class="foot">MIT License · personal project, not a hosted service</div>
+    <div class="foot">MIT License · personal project</div>
   </nav>
 
   <main id="main">
 
+  <!-- ============ OVERVIEW ============ -->
   <section class="view" id="v-overview" data-view="overview">
     <h1>A design review for KiCad boards that shows its work.</h1>
     <p class="lead">PCBInsight reads a KiCad <code>.kicad_pcb</code> file, runs 28 engineering checks on it, and gives the board a 0 to 100 score with the reasoning behind every point. An optional AI layer can then explain the results in plain language, but it only ever works from what the checks found.</p>
     <div class="row">
-      <a class="btn solid" href="try-it-demo.html">Explore a real report</a>
-      <a class="btn" href="https://github.com/CyrilKafle/PCBInsight-AI">Source on GitHub</a>
-      <a class="btn" href="#screens">Screenshots</a>
+      <a class="btn solid" href="check.html">Check your own board</a>
+      <a class="btn" href="try-it-demo.html">See a demo report</a>
+      <a class="btn" href="#how">How it works</a>
     </div>
-    <div class="grid g4">
+    <div class="trust"><span>Runs in your browser, nothing uploaded</span><span>Same board, same result, every time</span><span>Free and open source (MIT)</span></div>
+    <figure class="shot"><img src="images/demo/demo.gif" alt="Animated capture of the PCBInsight dashboard: score and AI review, board view, an expanded finding, a chat answer and the PDF export" width="1040" height="760"><figcaption>The local dashboard on a test board: score, AI review, board view, a finding, a chat answer and the PDF.</figcaption></figure>
+    <div class="grid g4 kpis">
       <div class="card kpi"><div class="v">28</div><div class="l">deterministic checks</div></div>
       <div class="card kpi"><div class="v">9</div><div class="l">check categories</div></div>
-      <div class="card kpi"><div class="v">271</div><div class="l">backend tests, all passing</div></div>
-      <div class="card kpi"><div class="v">10</div><div class="l">boards in the test corpus</div></div>
+      <div class="card kpi"><div class="v">276</div><div class="l">backend tests, all passing</div></div>
+      <div class="card kpi"><div class="v">0</div><div class="l">KiCad or pcbnew dependencies</div></div>
     </div>
     <h2>What you get</h2>
     <div class="grid g3">
-      <div class="card"><h3>Findings</h3><p class="sub">Each problem comes with a severity, a rule weight, the engineering principle behind it, and a suggested fix.</p></div>
-      <div class="card"><h3>A score you can check</h3><p class="sub">Six evaluated areas, each scored from the findings. The report lists every deduction, so the math can be followed by hand.</p></div>
-      <div class="card"><h3>Reports</h3><p class="sub">A local dashboard with a board view, a self-contained HTML report, and a PDF export.</p></div>
+      <div class="card"><h3>Findings with reasons</h3><p class="sub">Each problem comes with a severity, a rule weight, the engineering principle behind it, a suggested fix and its place on the board.</p></div>
+      <div class="card"><h3>A score you can check</h3><p class="sub">Six areas, each scored from the findings. The report lists every deduction, so the math can be followed by hand.</p></div>
+      <div class="card"><h3>Reports you can keep</h3><p class="sub">An interactive report in the browser, a self-contained HTML file, and a PDF from the local dashboard.</p></div>
     </div>
-    <div class="pager"><span></span><a href="#idea">Next: The idea →</a></div>
+    <h2>Start here</h2>
+    <div class="grid g3">
+      <a class="card" href="check.html"><span class="go">&rarr;</span><h3>Check a board</h3><p class="sub">Drop your <code>.kicad_pcb</code> or pick an example. A few seconds the first time.</p></a>
+      <a class="card" href="#how"><span class="go">&rarr;</span><h3>See each step</h3><p class="sub">Follow one real board from the raw file to the score and the AI review.</p></a>
+      <a class="card" href="#checks"><span class="go">&rarr;</span><h3>Browse the checks</h3><p class="sub">Every check with its thresholds, severity and suggested fix, read from the code.</p></a>
+    </div>
+    <div class="pager"><span></span><a href="#how">Next: How it works &rarr;</a></div>
   </section>
 
-  <section class="view" id="v-idea" data-view="idea" hidden>
-    <h1>The idea</h1>
-    <p class="lead">Most "AI PCB review" tools hand a design to a language model and let it guess. I wanted the opposite: ordinary engineering checks find the problems, and the AI is only allowed to explain them.</p>
-    <div class="grid g2">
-      <div class="card"><h3>Checks decide</h3><p class="sub">Every finding comes from a named check with a documented threshold. There is no machine learning in the analysis, and the same board always gives the same result.</p></div>
-      <div class="card"><h3>The score is plain arithmetic</h3><p class="sub">Each finding takes points off its area (severity × rule weight). Areas with no checks yet show N/A and are left out of the overall score instead of counting as perfect.</p></div>
-      <div class="card"><h3>The AI explains, it doesn't analyze</h3><p class="sub">The model never sees the raw board. It gets a structured summary of the findings and has to cite their IDs. A review that cites an ID the board doesn't have is not shown.</p></div>
-      <div class="card"><h3>Rule weights are visible</h3><p class="sub">Each check has a rule weight: a number I set by hand for how reliable that rule is. It is not a measured probability. A finding with a weight below 0.5 is worded as a possibility, not a fact, and is labelled in the report.</p></div>
-    </div>
-    <div class="pager"><a href="#overview">← Overview</a><a href="#how">Next: How it works →</a></div>
-  </section>
-
+  <!-- ============ HOW IT WORKS ============ -->
   <section class="view" id="v-how" data-view="how" hidden>
     <h1>How it works</h1>
-    <p class="lead">The core analysis runs on your own machine. The AI explanation is the only step that calls an outside API, and you can leave it off.</p>
-    <ol class="steps">
-      <li><h3>Load a KiCad project</h3><span class="sub">The <code>.kicad_pcb</code> file is read by my own S-expression parser. It doesn't need KiCad or <code>pcbnew</code> installed.</span></li>
-      <li><h3>Run the checks</h3><span class="sub">28 checks across routing, power, ground, decoupling, placement, manufacturability, thermal, signal integrity and differential pairs. Each finding records where on the board it is.</span></li>
-      <li><h3>Score the board</h3><span class="sub">A 0 to 100 overall score and a score for each area, with every deduction listed.</span></li>
-      <li><h3>Explain it (optional)</h3><span class="sub">The AI writes a short review that cites finding IDs such as <code>PWR-001</code>. The citations are checked in code before the review is shown.</span></li>
-      <li><h3>Look at the board</h3><span class="sub">A zoomable SVG of the copper layers with every finding pinned where it happens.</span></li>
-      <li><h3>Export</h3><span class="sub">The same results as a self-contained HTML report or a PDF.</span></li>
-    </ol>
-    <div class="pager"><a href="#idea">← The idea</a><a href="#screens">Next: Screenshots →</a></div>
+    <p class="lead">Follow one real board, <code>stm32_usb_dev</code> from the test corpus, through each stage. Everything below is the actual data at that step, generated from the code.</p>
+    <div class="stepper js-only" role="tablist" aria-label="Pipeline stages" id="stepper">
+      <button role="tab" data-stage="0" aria-selected="true">KiCad file</button>
+      <button role="tab" data-stage="1" aria-selected="false">Board model</button>
+      <button role="tab" data-stage="2" aria-selected="false">Findings</button>
+      <button role="tab" data-stage="3" aria-selected="false">Score</button>
+      <button role="tab" data-stage="4" aria-selected="false">What the AI sees</button>
+      <button role="tab" data-stage="5" aria-selected="false">AI review</button>
+    </div>
+    <div class="stage js-only" id="stage" role="tabpanel" aria-live="polite"><p class="sub">Loading…</p></div>
+    <noscript>
+      <ol>
+        <li>The <code>.kicad_pcb</code> file is read by my own S-expression parser.</li>
+        <li>It becomes a board model: components, nets, traces, vias and copper pours.</li>
+        <li>28 checks produce findings with a severity, rule weight, explanation and fix.</li>
+        <li>Each finding takes points off its area; the overall score is the mean of the areas that have checks.</li>
+        <li>An optional AI layer gets a digest of the findings (no geometry) and must cite real finding IDs.</li>
+      </ol>
+    </noscript>
+    <div class="flowline" aria-hidden="true"><span>parser</span>&rarr;<span>board model</span>&rarr;<span>28 checks</span>&rarr;<span>score</span>&rarr;<span>report</span><span style="margin-left:10px">optional:</span><span>digest</span>&rarr;<span>LLM</span>&rarr;<span>citation check</span></div>
+    <div class="pager"><a href="#overview">&larr; Overview</a><a href="#why">Next: Why it's different &rarr;</a></div>
   </section>
 
-  <section class="view" id="v-screens" data-view="screens" hidden>
-    <h1>Screenshots</h1>
-    <p class="lead">These are real captures from running PCBInsight on <code>examples/stm32_usb_dev</code>, a synthetic 4-layer STM32 USB board from the test corpus. None of them are mockups.</p>
-    <figure class="shot"><img src="images/demo/demo.gif" alt="Animated capture: uploading a KiCad board, the score and AI review, the board view, an expanded finding, an AI chat answer, and the PDF export" loading="lazy"><figcaption>The whole flow: upload, score and review, board view, a finding, a chat answer, and the PDF.</figcaption></figure>
-    <figure class="shot"><img src="images/screenshots/score-and-ai-review.png" alt="Dashboard showing the overall score, the area scores and the AI review" loading="lazy"><figcaption>Overall score, area scores and the AI review. The review cites the same finding IDs listed below it.</figcaption></figure>
-    <figure class="shot"><img src="images/screenshots/board-view.png" alt="SVG board view with finding markers" loading="lazy"><figcaption>Board view: zoom, pan, toggle layers, and click a marker to open its finding.</figcaption></figure>
-    <figure class="shot"><img src="images/screenshots/issue-detail.png" alt="An expanded finding with severity, explanation, principle and suggested fix" loading="lazy"><figcaption>A finding opened up: why it matters, the principle, a suggested fix, the nets involved and the rule weight.</figcaption></figure>
-    <figure class="shot"><img src="images/screenshots/ai-chat.png" alt="AI chat panel answering a question about the board" loading="lazy"><figcaption>Chat about the board. Answers come from the same findings summary as the review.</figcaption></figure>
-    <figure class="shot"><img src="images/screenshots/pdf-report-page1.png" alt="First page of the PDF report" loading="lazy"><figcaption>First page of the PDF export.</figcaption></figure>
-    <div class="pager"><a href="#how">← How it works</a><a href="#boards">Next: Example boards →</a></div>
+  <!-- ============ WHY ============ -->
+  <section class="view" id="v-why" data-view="why" hidden>
+    <h1>Why it's different</h1>
+    <p class="lead">Many "AI PCB review" tools hand the design to a language model and let it judge. I wanted the opposite: ordinary engineering checks find the problems, and the AI is only allowed to explain them.</p>
+    <div class="grid g2">
+      <div class="card"><h3>Checks decide</h3><p class="sub">Every finding comes from a named check with a documented threshold. There is no machine learning in the analysis, and the same board always gives the same result.</p></div>
+      <div class="card"><h3>The score is plain arithmetic</h3><p class="sub">Each finding takes points off its area (severity points × rule weight). Areas with no checks show N/A instead of counting as perfect.</p></div>
+      <div class="card"><h3>The AI explains, it doesn't analyze</h3><p class="sub">The model never sees the board. It gets a summary of the findings and has to cite their IDs; a review that cites an ID the board doesn't have is not shown.</p></div>
+      <div class="card"><h3>Uncertainty is visible</h3><p class="sub">Each check has a rule weight I set by hand for how reliable it is. Findings below 0.5 are worded as possibilities and marked "check by hand".</p></div>
+    </div>
+    <h2>Compared with other ways to review a board</h2>
+    <p class="sub">PCBInsight sits between KiCad's own rule check and a human design review. Use it alongside DRC, not instead of it.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>PCBInsight</th><th>KiCad DRC</th><th>A fab's online DFM check</th><th>Asking a general chatbot</th></tr></thead>
+        <tbody>
+          <tr><td>Looks at</td><td>Engineering choices: power widths, decoupling distance, placement, clock and pair routing, thermal spacing</td><td>Clearances, connectivity and the rules you set in Board Setup</td><td>Whether that fab can build it: drill sizes, spacing, solder mask, silkscreen</td><td>Whatever you paste or describe</td></tr>
+          <tr><td>Same board, same answer</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">Not guaranteed</td></tr>
+          <tr><td>Explains why and suggests a fix</td><td class="yes">Every finding</td><td>Names the violated rule</td><td>Usually a short label per issue</td><td>Yes, but it can be wrong</td></tr>
+          <tr><td>Score with every deduction listed</td><td class="yes">Yes</td><td class="no">No</td><td class="no">Usually no</td><td class="no">No</td></tr>
+          <tr><td>Where your file goes</td><td>Stays on your computer</td><td>Stays on your computer</td><td>Uploaded to the manufacturer</td><td>Sent to the chatbot provider</td></tr>
+          <tr><td>Best used for</td><td>A second look before you order</td><td>Required before every order</td><td>Final check against one fab's limits</td><td>Questions and learning</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="dim" style="margin-top:10px">Fab checkers differ; the column describes the common online upload tools, not one product. See <a href="#limits">Limits</a> for what PCBInsight does not cover.</p>
+    <div class="pager"><a href="#how">&larr; How it works</a><a href="#boards">Next: Example boards &rarr;</a></div>
   </section>
 
+  <!-- ============ EXAMPLE BOARDS ============ -->
   <section class="view" id="v-boards" data-view="boards" hidden>
     <h1>Example boards</h1>
-    <p class="lead">Four boards from the test corpus, picked to show the range: a clean board, a bad one, and two in between. Download any of them and run them yourself; the numbers below are what the current engine gives.</p>
-    <table>
-      <thead><tr><th>Board</th><th>What it is</th><th>Type</th><th class="num">Score</th><th>Findings</th><th>Download</th></tr></thead>
-      <tbody>
-        <tr><td><code>stm32_usb_dev</code></td><td>4-layer STM32 USB board, 18 parts, partly routed. The board used in the demo and screenshots.</td><td>Synthetic</td><td class="num">97</td><td>8 (2 medium, 6 low)</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/stm32_usb_dev/stm32_usb_dev.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/stm32_usb_dev">folder</a></td></tr>
-        <tr><td><code>flawed_reference</code></td><td>Deliberately poor 2-layer board that trips most check categories at once.</td><td>Synthetic</td><td class="num">81</td><td>24 (5 high, 13 medium, 6 low)</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/flawed_reference/flawed_reference.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/flawed_reference">folder</a></td></tr>
-        <tr><td><code>mixed_realistic_board</code></td><td>Mostly solid 2-layer board with a few realistic slips.</td><td>Synthetic</td><td class="num">97</td><td>4 (1 high, 1 medium, 2 low)</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/mixed_realistic_board/mixed_realistic_board.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/mixed_realistic_board">folder</a></td></tr>
-        <tr><td><code>high_quality_reference</code></td><td>Clean 2-layer board. The engine should find nothing, and it finds nothing.</td><td>Synthetic</td><td class="num">100</td><td>0</td><td><a href="https://raw.githubusercontent.com/CyrilKafle/PCBInsight-AI/master/examples/high_quality_reference/high_quality_reference.kicad_pcb" download>.kicad_pcb</a> · <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/high_quality_reference">folder</a></td></tr>
-      </tbody>
-    </table>
-    <p class="sub"><strong>Synthetic</strong> means the board was written as test input for this tool, to hit known check thresholds. None of them is a real product or a manufactured board, so these scores show the engine working, not how it does on real designs. No real or manufactured board is in the set yet. All four are MIT licensed like the rest of the repository. The full corpus of 10 boards and what each one is for is in <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/README.md">examples/README.md</a>.</p>
-    <div class="pager"><a href="#screens">← Screenshots</a><a href="#checks">Next: Checks and scoring →</a></div>
+    <p class="lead">Four boards from the test corpus, picked to show the range: a clean board, a bad one, and two in between. Open any of them in the checker, or download the file. The numbers are what the current engine gives.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Board</th><th>What it is</th><th class="num">Score</th><th>Findings</th><th>Open</th></tr></thead>
+        <tbody>
+          <tr><td><code>stm32_usb_dev</code></td><td class="sub">4-layer STM32 USB board, 18 parts, partly routed. The board in the demo and screenshots.</td><td class="num">97</td><td><span class="sev medium">2 medium</span><span class="sev low">6 low</span></td><td><a href="check.html?example=stm32_usb_dev">Check</a> · <a href="engine/examples/stm32_usb_dev.kicad_pcb" download>file</a></td></tr>
+          <tr><td><code>flawed_reference</code></td><td class="sub">Deliberately poor 2-layer board that trips most check categories at once.</td><td class="num">81</td><td><span class="sev high">5 high</span><span class="sev medium">13 medium</span><span class="sev low">6 low</span></td><td><a href="check.html?example=flawed_reference">Check</a> · <a href="engine/examples/flawed_reference.kicad_pcb" download>file</a></td></tr>
+          <tr><td><code>mixed_realistic_board</code></td><td class="sub">Mostly solid 2-layer board with a few realistic slips.</td><td class="num">97</td><td><span class="sev high">1 high</span><span class="sev medium">1 medium</span><span class="sev low">2 low</span></td><td><a href="check.html?example=mixed_realistic_board">Check</a> · <a href="engine/examples/mixed_realistic_board.kicad_pcb" download>file</a></td></tr>
+          <tr><td><code>high_quality_reference</code></td><td class="sub">Clean 2-layer board. The engine should find nothing, and it finds nothing.</td><td class="num">100</td><td class="sub">none</td><td><a href="check.html?example=high_quality_reference">Check</a> · <a href="engine/examples/high_quality_reference.kicad_pcb" download>file</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>All four are synthetic.</b> They were written as test input for this tool, to hit known check thresholds. None is a real product or a manufactured board, so these scores show the engine working, not how it does on real designs. The full corpus of 10 boards is described in <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/examples/README.md">examples/README.md</a>. All files are MIT licensed.</div>
+    <div class="pager"><a href="#why">&larr; Why it's different</a><a href="#screens">Next: Screenshots &rarr;</a></div>
   </section>
 
+  <!-- ============ SCREENSHOTS ============ -->
+  <section class="view" id="v-screens" data-view="screens" hidden>
+    <h1>Screenshots</h1>
+    <p class="lead">Real captures of the local dashboard running on <code>stm32_usb_dev</code>. None of them are mockups.</p>
+    <figure class="shot"><img src="images/screenshots/score-and-ai-review.png" alt="Dashboard showing the overall score, the area scores and the AI review" loading="lazy"><figcaption>Overall score, area scores and the AI review. The review cites the same finding IDs listed below it.</figcaption></figure>
+    <figure class="shot"><img src="images/screenshots/board-view.png" alt="SVG board view with finding markers" loading="lazy"><figcaption>Board view: zoom, pan, toggle layers, and click a marker to open its finding.</figcaption></figure>
+    <figure class="shot"><img src="images/screenshots/issue-detail.png" alt="An expanded finding with why it matters, the principle, a suggested fix and the rule weight" loading="lazy"><figcaption>A finding opened up: why it matters, the principle, a suggested fix, the nets involved and the rule weight.</figcaption></figure>
+    <figure class="shot"><img src="images/screenshots/ai-chat.png" alt="Chat panel answering a question about the board" loading="lazy"><figcaption>Chat about the board. Answers come from the same findings summary as the review.</figcaption></figure>
+    <figure class="shot"><img src="images/screenshots/pdf-report-page1.png" alt="First page of the PDF report" loading="lazy"><figcaption>First page of the PDF export.</figcaption></figure>
+    <div class="pager"><a href="#boards">&larr; Example boards</a><a href="#checks">Next: Check catalog &rarr;</a></div>
+  </section>
+
+  <!-- ============ CHECK CATALOG ============ -->
   <section class="view" id="v-checks" data-view="checks" hidden>
-    <h1>Checks and scoring</h1>
-    <p class="lead">The checks are deterministic rules with fixed thresholds. They are documented in the code and in the reports, so you can see exactly why something was flagged.</p>
-    <table>
-      <thead><tr><th>Category</th><th>What is checked</th></tr></thead>
-      <tbody>
-        <tr><td>Routing</td><td class="sub">Long traces, via count, segment count, acute angles, dangling stubs</td></tr>
-        <tr><td>Power</td><td class="sub">Thin supply traces, missing power plane, long supply paths</td></tr>
-        <tr><td>Ground</td><td class="sub">Split (fragmented) ground, missing ground pour, ground islands, thin ground traces</td></tr>
-        <tr><td>Decoupling</td><td class="sub">Missing or distant decoupling capacitors on IC power nets</td></tr>
-        <tr><td>Placement</td><td class="sub">Connectors away from the board edge, crowded parts, unused space, parts not rotated in 90° steps</td></tr>
-        <tr><td>Manufacturability</td><td class="sub">Trace widths, annular rings, via density</td></tr>
-        <tr><td>Thermal</td><td class="sub">Heat sources without nearby copper pour, heat sources packed together</td></tr>
-        <tr><td>Signal integrity</td><td class="sub">Branch points, via count, net length</td></tr>
-        <tr><td>Differential pairs</td><td class="sub">Length matching, via symmetry, segment consistency</td></tr>
-      </tbody>
-    </table>
-    <p class="dim">The full list with thresholds is in the repository and in the demo's rule checker.</p>
-    <h2>How the score is computed</h2>
-    <p>Each finding takes points off one area: severity points × rule weight. Each evaluated area starts at 100. The overall score is the average of the evaluated areas, rounded once at the end. An area with no checks feeding it (currently Documentation) shows N/A and is left out of the average. Every report includes the full list of deductions, so the numbers can be checked by hand.</p>
-    <p class="sub">In the demo you can tick findings as fixed and watch the score recompute with the same formula the engine uses.</p>
-    <div class="pager"><a href="#boards">← Example boards</a><a href="#ai">Next: The AI layer →</a></div>
+    <h1>Check catalog</h1>
+    <p class="lead">Every check the engine runs, read directly from its source code by the site build, so this list cannot drift from what the tool does. Open a row for its thresholds and fix.</p>
+    <div class="toolbar js-only">
+      <input type="search" id="checkSearch" placeholder="Search checks, e.g. decoupling, via, clock, 0.25" aria-label="Search checks">
+    </div>
+    <div class="chips js-only" id="checkChips" role="group" aria-label="Filter by category"></div>
+    <p class="dim js-only" id="checkCount"></p>
+    <div id="checkList"><p class="sub">Loading…</p></div>
+    <noscript><p>The catalog needs JavaScript. The same data is in <a href="data/checks.json">data/checks.json</a>.</p></noscript>
+    <div class="pager"><a href="#screens">&larr; Screenshots</a><a href="#scoring">Next: Scoring &rarr;</a></div>
   </section>
 
+  <!-- ============ SCORING ============ -->
+  <section class="view" id="v-scoring" data-view="scoring" hidden>
+    <h1>Scoring</h1>
+    <p class="lead">The score is arithmetic you can redo by hand. No weights are learned and nothing is hidden.</p>
+    <pre>area score = 100 &minus; &Sigma; (severity points &times; rule weight)     for the findings in that area
+overall    = mean of the evaluated areas, rounded once at the end</pre>
+    <div class="grid g2">
+      <div class="card"><h3>Severity points</h3><div id="sevPoints" class="sub">Loading…</div></div>
+      <div class="card"><h3>Which checks feed which area</h3><div id="areaMap" class="sub">Loading…</div></div>
+    </div>
+    <h2>Worked example: <code>stm32_usb_dev</code></h2>
+    <div id="worked"><p class="sub">Loading…</p></div>
+    <p class="sub">The demo report lets you tick findings as fixed and watch the score recompute with the same formula, and its "Try it" tab runs single rules on numbers you type in.</p>
+    <div class="row"><a class="btn" href="try-it-demo.html#scores">Open the scores in the demo</a></div>
+    <div class="pager"><a href="#checks">&larr; Check catalog</a><a href="#ai">Next: The AI layer &rarr;</a></div>
+  </section>
+
+  <!-- ============ AI ============ -->
   <section class="view" id="v-ai" data-view="ai" hidden>
     <h1>The AI layer</h1>
-    <p class="lead">The AI part is optional and limited on purpose. It explains the findings; it never decides what the findings are.</p>
+    <p class="lead">Optional and limited on purpose. It explains the findings; it never decides what the findings are. Everything else works without it.</p>
     <div class="grid g2">
-      <div class="card"><h3>What it receives</h3><p class="sub">A structured digest: the findings, their IDs, the score, and which areas were not evaluated. No raw board geometry.</p></div>
-      <div class="card"><h3>What gets checked</h3><p class="sub">Every cited finding ID is compared against the board's real IDs. A review is also rejected if it is empty or was cut off.</p></div>
-      <div class="card"><h3>What happens on a failure</h3><p class="sub">The model gets one retry with the problem named and the allowed IDs listed. If the retry also fails, the review is withheld and only the deterministic findings are shown.</p></div>
-      <div class="card"><h3>What it doesn't prove</h3><p class="sub">A correct ID doesn't prove the sentence around it is correct, so the findings stay the source of truth. Chat answers are logged but not yet checked the same way.</p></div>
+      <div class="card"><h3>What it receives</h3><p class="sub">A structured digest: the findings, their IDs and rule weights, the score, and which areas were not evaluated. No board geometry.</p></div>
+      <div class="card"><h3>What gets checked</h3><p class="sub">Every cited finding ID is compared with the board's real IDs. A review is also rejected if it is empty or was cut off.</p></div>
+      <div class="card"><h3>What happens on a failure</h3><p class="sub">One retry with the problem named and the allowed IDs listed. If that also fails, the review is withheld and only the findings are shown.</p></div>
+      <div class="card"><h3>What it doesn't prove</h3><p class="sub">A correct ID doesn't prove the sentence around it is correct, so the findings stay the source of truth.</p></div>
     </div>
-    <div class="note">Without an API key, everything except the written review and chat still works.</div>
-    <div class="pager"><a href="#checks">← Checks and scoring</a><a href="#architecture">Next: Architecture →</a></div>
+    <h2>Latest live test</h2>
+    <p>On 4 December 2026 I ran the AI layer on six test boards with a $1 cap. The first run showed the length limits were too low: 11 answers were cut off, so 2 reviews were withheld and 3 needed a retry. After raising the limits, the rerun gave:</p>
+    <div class="grid g4 kpis">
+      <div class="card kpi"><div class="v">6 / 6</div><div class="l">reviews valid on the first try</div></div>
+      <div class="card kpi"><div class="v">0</div><div class="l">invented finding IDs</div></div>
+      <div class="card kpi"><div class="v">0</div><div class="l">answers cut off</div></div>
+      <div class="card kpi"><div class="v">$0.29</div><div class="l">both runs together</div></div>
+    </div>
+    <p class="dim" style="margin-top:10px">Full results, per board: <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/reports/ai_validation.md">reports/ai_validation.md</a>. Six boards is a small sample; it shows the checks working, not a measured error rate.</p>
+    <div class="pager"><a href="#scoring">&larr; Scoring</a><a href="#validation">Next: Validation &rarr;</a></div>
   </section>
 
+  <!-- ============ VALIDATION ============ -->
+  <section class="view" id="v-validation" data-view="validation" hidden>
+    <h1>Validation</h1>
+    <p class="lead">What is tested, and how. All numbers are counted from the current code.</p>
+    <div class="grid g4 kpis">
+      <div class="card kpi"><div class="v">276</div><div class="l">backend tests, all passing</div></div>
+      <div class="card kpi"><div class="v">10</div><div class="l">corpus boards with pinned findings</div></div>
+      <div class="card kpi"><div class="v">29</div><div class="l">kinds of finding from 28 checks</div></div>
+      <div class="card kpi"><div class="v">97</div><div class="l">demo board score (formula v2)</div></div>
+    </div>
+    <h2>What the tests cover</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><td>Every check</td><td class="sub">Each check is tested on a board that should trip it and one that should not.</td></tr>
+          <tr><td>The corpus</td><td class="sub">For all 10 boards, the exact set of finding IDs, their severity, rule weight and measured value, and the score are pinned. Any change in results fails a test.</td></tr>
+          <tr><td>Input boundary</td><td class="sub">Broken, ambiguous or non-UTF-8 files are rejected with a clear message; skipped input (copper arcs, curved outlines, untested versions) is reported on the board.</td></tr>
+          <tr><td>Board view</td><td class="sub">A board with hand-chosen coordinates (offset outline, rotated parts) is drawn at exactly the expected positions.</td></tr>
+          <tr><td>Same wording everywhere</td><td class="sub">The known-limits text is the same in the HTML report, demo, PDF and dashboard.</td></tr>
+          <tr><td>This site</td><td class="sub">The check catalog, the walkthrough data and the in-browser engine are rebuilt from the code; a test fails if they are out of date, and the bundled engine is run on its own to confirm it gives the same score.</td></tr>
+          <tr><td>The AI layer</td><td class="sub">Tested with a fake model client for citations, retries and withholding; plus the live run on the <a href="#ai">AI layer</a> page.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>Not yet done:</b> no real or manufactured board has been reviewed, and results have not been compared with a manual review or KiCad DRC on a real design. That comparison is the next validation step.</div>
+    <div class="pager"><a href="#ai">&larr; The AI layer</a><a href="#architecture">Next: Architecture &rarr;</a></div>
+  </section>
+
+  <!-- ============ ARCHITECTURE ============ -->
   <section class="view" id="v-architecture" data-view="architecture" hidden>
     <h1>Architecture</h1>
-    <p class="lead">Parser → checks → score, and then two branches: the reports, and the optional AI review. The AI branches off after scoring and only sees the digest, never the parser output or the board model.</p>
+    <p class="lead">Parser &rarr; checks &rarr; score, then two branches: the reports, and the optional AI review. The AI branches off after scoring and only sees the digest, never the parser output or the board model.</p>
     <figure class="shot"><img src="images/architecture.png" alt="Architecture diagram: KiCad project through the parser, checks and score, branching into the AI review and report generation, used from the CLI or the FastAPI and React dashboard" loading="lazy"></figure>
-    <table>
-      <tbody>
-        <tr><td><code>backend/</code></td><td class="sub">FastAPI service and CLI: parser, checks, scoring, AI integration, HTML and PDF reports</td></tr>
-        <tr><td><code>frontend/</code></td><td class="sub">React and TypeScript dashboard: upload, board view, findings, chat</td></tr>
-        <tr><td><code>examples/</code></td><td class="sub">Ten test boards, each built to exercise one thing (a clean board, a flawed one, power, thermal, RF, parser edge cases and more)</td></tr>
-      </tbody>
-    </table>
-    <p class="dim">More detail: <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/ARCHITECTURE.md">architecture notes</a> and <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/ENGINEERING_DECISIONS.md">why it's built this way</a>.</p>
-    <div class="pager"><a href="#ai">← The AI layer</a><a href="#numbers">Next: By the numbers →</a></div>
-  </section>
-
-  <section class="view" id="v-numbers" data-view="numbers" hidden>
-    <h1>By the numbers</h1>
-    <p class="lead">Counted from the current code, not estimated.</p>
-    <div class="grid g4">
-      <div class="card kpi"><div class="v">28</div><div class="l">deterministic checks</div></div>
-      <div class="card kpi"><div class="v">9</div><div class="l">check categories</div></div>
-      <div class="card kpi"><div class="v">6 + 1</div><div class="l">scored areas (Documentation is N/A)</div></div>
-      <div class="card kpi"><div class="v">271</div><div class="l">backend tests, all passing</div></div>
-      <div class="card kpi"><div class="v">10</div><div class="l">test-corpus boards</div></div>
-      <div class="card kpi"><div class="v">0</div><div class="l">KiCad / pcbnew dependencies</div></div>
-      <div class="card kpi"><div class="v">97</div><div class="l">demo board score (formula v2)</div></div>
-      <div class="card kpi"><div class="v">MIT</div><div class="l">license</div></div>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><td><code>backend/</code></td><td class="sub">Python: parser, checks, scoring, HTML and PDF reports, CLI, FastAPI service and the AI integration</td></tr>
+          <tr><td><code>frontend/</code></td><td class="sub">React and TypeScript dashboard: upload, board view, findings, chat</td></tr>
+          <tr><td><code>docs/</code></td><td class="sub">This site, the demo report, and the in-browser checker (the same Python engine, run with Pyodide)</td></tr>
+          <tr><td><code>examples/</code></td><td class="sub">Ten test boards, each built to exercise one thing</td></tr>
+        </tbody>
+      </table>
     </div>
-    <div class="pager"><a href="#architecture">← Architecture</a><a href="#run">Next: Running it →</a></div>
+    <p class="dim" style="margin-top:10px">More: <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/ARCHITECTURE.md">architecture notes</a> and <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/ENGINEERING_DECISIONS.md">why it's built this way</a>.</p>
+    <div class="pager"><a href="#validation">&larr; Validation</a><a href="#run">Next: Running it locally &rarr;</a></div>
   </section>
 
+  <!-- ============ RUN ============ -->
   <section class="view" id="v-run" data-view="run" hidden>
-    <h1>Running it</h1>
-    <p class="lead">Both the command line and the local dashboard work today. Python for the backend, Node for the dashboard.</p>
+    <h1>Running it locally</h1>
+    <p class="lead">For a quick look, the <a href="check.html">in-browser checker</a> needs nothing installed. Locally you also get batch runs over a folder, the PDF, the dashboard and the optional AI review.</p>
     <h2>Command line</h2>
-<pre>cd backend
+<pre>git clone https://github.com/CyrilKafle/PCBInsight-AI.git
+cd PCBInsight-AI/backend
 pip install -r requirements.txt
 
-# one board
+# one board -> an HTML report
 python -m app.cli review ../examples/simple_board
 
 # every board in a folder
-python -m app.cli review path/to/boards/ --out reports/
-
-# add the optional AI review (needs ANTHROPIC_API_KEY)
-python -m app.cli review ../examples/simple_board --ai</pre>
+python -m app.cli review path/to/boards/ --out reports/</pre>
     <h2>Dashboard</h2>
 <pre># terminal 1
 cd backend
@@ -307,21 +445,56 @@ uvicorn app.main:app --port 8000
 # terminal 2
 cd frontend
 npm install
-npm run dev</pre>
-    <p class="dim">Full instructions are in the <a href="https://github.com/CyrilKafle/PCBInsight-AI#running-it">README</a>.</p>
-    <div class="pager"><a href="#numbers">← By the numbers</a><a href="#about">Next: About me →</a></div>
+npm run dev        # then open http://localhost:5173</pre>
+    <h2>Optional AI review</h2>
+    <p class="sub">Copy <code>backend/.env.example</code> to <code>backend/.env</code> and fill in your API key and the model ID. That file is never committed. Then add <code>--ai</code> on the command line or tick the box in the dashboard.</p>
+    <div class="pager"><a href="#architecture">&larr; Architecture</a><a href="#faq">Next: FAQ &rarr;</a></div>
   </section>
 
+  <!-- ============ FAQ ============ -->
+  <section class="view" id="v-faq" data-view="faq" hidden>
+    <h1>FAQ</h1>
+    <div class="faq">
+      <details><summary>Is my board uploaded anywhere?</summary><p>No. The <a href="check.html">checker</a> downloads the Python runtime and the PCBInsight engine into your browser and analyzes the file there. The local CLI and dashboard run on your machine. Only the optional AI review sends anything out: a summary of the findings, never the board file, and only if you set it up with your own key.</p></details>
+      <details><summary>Does it replace KiCad's DRC?</summary><p>No. DRC checks clearances and connectivity against your design rules and should always be run. PCBInsight looks at engineering choices DRC does not, such as power trace width, decoupling distance and component placement. Use both.</p></details>
+      <details><summary>Which KiCad versions work?</summary><p>The parser is tested on the KiCad 8 file format (version 20240108). Other versions are parsed when possible and get a note on the report. Details are in <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/docs/SUPPORTED.md">SUPPORTED.md</a>.</p></details>
+      <details><summary>What does a score of 97 mean? Is there a pass mark?</summary><p>There is no pass mark. The score summarizes deductions so you can compare boards and see where the points went. A 100 in an area means nothing was found there, not that the area was proven correct.</p></details>
+      <details><summary>What is a rule weight?</summary><p>A number from 0 to 1 that I set by hand for each check, for how reliable that check is. It scales the deduction. It is not a measured probability. Findings with a weight below 0.5 are worded as possibilities and marked "check by hand".</p></details>
+      <details><summary>Does it read schematics?</summary><p>No. Only the <code>.kicad_pcb</code> layout is analyzed. If a schematic is next to it, the report says it was not analyzed.</p></details>
+      <details><summary>Do I need the AI part?</summary><p>No. The findings, the score, the board view and all reports come from the deterministic checks. The AI review is an optional plain-language summary on top.</p></details>
+      <details><summary>Has it been tested on real boards?</summary><p>Not yet. All ten test boards are synthetic, written to exercise specific checks. Comparing it with a manual review and KiCad DRC on a real design is the next step. Until then, treat results as a second opinion, not a sign-off.</p></details>
+      <details><summary>Is it free?</summary><p>Yes, MIT licensed. The optional AI review uses your own API key, so any cost for it is between you and the API provider.</p></details>
+    </div>
+    <div class="pager"><a href="#run">&larr; Running it locally</a><a href="#limits">Next: Limits &rarr;</a></div>
+  </section>
+
+  <!-- ============ LIMITS ============ -->
+  <section class="view" id="v-limits" data-view="limits" hidden>
+    <h1>Limits</h1>
+    <p class="lead">What PCBInsight does not do, so you know when not to rely on it.</p>
+    <h2>Do not rely on it for</h2>
+    <div class="grid g2">
+      <div class="card"><h3>Impedance-controlled or high-speed designs</h3><p class="sub">There is no stackup, impedance or timing model. Pair and clock checks look at lengths and vias only.</p></div>
+      <div class="card"><h3>Clearance and safety spacing</h3><p class="sub">Copper-to-copper clearance, creepage and high-voltage spacing are DRC and standards questions. PCBInsight does not check them.</p></div>
+      <div class="card"><h3>A fab's manufacturing limits</h3><p class="sub">Only trace width, annular ring and via density are checked. Use your manufacturer's DFM check before ordering.</p></div>
+      <div class="card"><h3>Sign-off</h3><p class="sub">It is a second look before you order, not an approval. The score has no pass mark.</p></div>
+    </div>
+    <h2>Known limits, as shown in every report</h2>
+    <ul id="knownLimits" class="sub"><li>Loading…</li></ul>
+    <div class="pager"><a href="#faq">&larr; FAQ</a><a href="#about">Next: About me &rarr;</a></div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
   <section class="view" id="v-about" data-view="about" hidden>
     <h1>About me</h1>
     <p class="lead">I'm Cyril Kafle, an electrical engineering student at Northern Virginia Community College. I'm most interested in where hardware and software meet: PCB design, embedded systems and chip design.</p>
-    <p>PCBInsight is my main project, and I'm still adding to it. Changes are tracked in the <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/CHANGELOG.md">changelog</a>.</p>
+    <p>PCBInsight is my main project. Changes are tracked in the <a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/CHANGELOG.md">changelog</a>.</p>
     <div class="row">
       <a class="btn" href="https://cyrilkafle.github.io/">Portfolio</a>
       <a class="btn" href="https://cyrilkafle.github.io/resume/Cyril_Kafle_Resume.pdf">Resume (PDF)</a>
       <a class="btn" href="https://github.com/CyrilKafle">GitHub</a>
     </div>
-    <div class="pager"><a href="#run">← Running it</a><a href="#overview">Back to the overview</a></div>
+    <div class="pager"><a href="#limits">&larr; Limits</a><a href="#overview">Back to the overview</a></div>
   </section>
 
   </main>
@@ -331,7 +504,24 @@ npm run dev</pre>
   "use strict";
   var views = Array.prototype.slice.call(document.querySelectorAll(".view"));
   var links = Array.prototype.slice.call(document.querySelectorAll("nav.side a[data-v]"));
-  var side = document.getElementById("side"), btn = document.getElementById("menuBtn"), main = document.getElementById("main");
+  var side = document.getElementById("side"), menuBtn = document.getElementById("menuBtn"), main = document.getElementById("main");
+  var cache = {};
+  function getJSON(name) {
+    if (!cache[name]) cache[name] = fetch("data/" + name + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    return cache[name];
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function sev(s, label) { return '<span class="sev ' + esc(s) + '">' + esc(label || s) + "</span>"; }
+  function failed(el) { el.innerHTML = '<p class="sub">Could not load this data. It is also in the <a href="https://github.com/CyrilKafle/PCBInsight-AI/tree/master/docs/data">repository</a>.</p>'; }
+
+  var loaders = {
+    how: function () { getJSON("pipeline").then(renderStage.bind(null, 0)).catch(function () { failed(document.getElementById("stage")); }); },
+    checks: function () { getJSON("checks").then(initCatalog).catch(function () { failed(document.getElementById("checkList")); }); },
+    scoring: function () { Promise.all([getJSON("site"), getJSON("pipeline")]).then(renderScoring).catch(function () { failed(document.getElementById("worked")); }); },
+    limits: function () { getJSON("site").then(function (s) { document.getElementById("knownLimits").innerHTML = s.known_limits.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }).catch(function () { failed(document.getElementById("knownLimits")); }); }
+  };
+  var loaded = {};
+
   function show() {
     var key = (location.hash || "#overview").slice(1);
     if (!document.getElementById("v-" + key)) key = "overview";
@@ -341,13 +531,147 @@ npm run dev</pre>
       a.classList.toggle("on", on);
       if (on) { a.setAttribute("aria-current", "page"); a.closest("details").open = true; } else a.removeAttribute("aria-current");
     });
+    if (loaders[key] && !loaded[key]) { loaded[key] = true; loaders[key](); }
     main.scrollTop = 0; window.scrollTo(0, 0);
-    side.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
+    side.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false");
   }
-  btn.addEventListener("click", function () {
-    var open = side.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open));
-  });
+  menuBtn.addEventListener("click", function () { var open = side.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", String(open)); });
   window.addEventListener("hashchange", show);
+
+  /* ---------- how it works ---------- */
+  var STAGES = [
+    function (d) {
+      return head("The KiCad file", "A plain-text S-expression file saved by KiCad. My parser reads it directly; KiCad does not need to be installed.") +
+        '<div class="facts"><span><b>' + esc(d.file.name) + "</b></span><span><b>" + d.file.lines + "</b> lines</span><span><b>" + (d.file.bytes / 1024).toFixed(1) + "</b> KB</span></div>" +
+        "<pre>" + esc(d.file.head.concat(d.file.excerpts).join("\n")) + "</pre>";
+    },
+    function (d) {
+      var m = d.model;
+      return head("The board model", "The parser turns the file into typed objects. This is everything the checks work from.") +
+        '<div class="facts"><span><b>' + m.layers + "</b> copper layers</span><span><b>" + m.width_mm + " &times; " + m.height_mm + "</b> mm</span><span><b>" + m.components + "</b> components</span><span><b>" + m.nets + "</b> nets</span><span><b>" + m.traces + "</b> trace segments</span><span><b>" + m.vias + "</b> vias</span><span><b>" + m.pours + "</b> copper pours</span><span><b>" + m.limitations.length + "</b> input notes</span></div>" +
+        '<p class="dim">One net from the model, first two trace segments:</p><pre>' + esc(JSON.stringify(m.sample_net, null, 2)) + "</pre>";
+    },
+    function (d) {
+      var rows = d.findings.map(function (f) { return "<tr><td><code>" + esc(f.id) + "</code></td><td>" + sev(f.severity) + '</td><td class="num">' + f.weight.toFixed(2) + "</td><td>" + esc(f.summary) + "</td></tr>"; }).join("");
+      return head("Findings", "28 checks run over the model. Each finding gets a stable ID, a severity, a rule weight and a place on the board.") +
+        '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Severity</th><th class="num">Weight</th><th>Finding</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    },
+    function (d) {
+      var s = d.score;
+      var areas = s.areas.map(function (a) { return "<tr><td>" + esc(a.name) + '</td><td class="num">' + (a.score == null ? "N/A" : a.score) + "</td></tr>"; }).join("");
+      return head("The score", "Each finding takes severity points × rule weight off its area. The overall score is the mean of the evaluated areas.") +
+        '<div class="facts"><span>overall <b>' + s.overall + "/100</b></span><span>formula <b>v" + s.formula_version + "</b></span></div>" +
+        '<div class="table-wrap" style="max-width:360px"><table><tbody>' + areas + "</tbody></table></div>" +
+        '<p class="dim" style="margin-top:10px">The full arithmetic is on the <a href="#scoring">Scoring</a> page.</p>';
+    },
+    function (d) {
+      return head("What the AI sees", "Only a digest of the results. The board file and its geometry are never sent." + (d.digest.has_geometry ? "" : " (Checked by the site build: no coordinates or traces in the digest.)")) +
+        '<div class="facts"><span>top-level fields: <b>' + d.digest.keys.map(esc).join(", ") + "</b></span></div>" +
+        '<p class="dim">One finding as the AI receives it:</p><pre>' + esc(JSON.stringify(d.digest.issue_example, null, 2)) + "</pre>";
+    },
+    function (d) {
+      var a = d.ai;
+      return head("The AI review", "Shown word for word from the live run on " + esc(a.run) + ". Its finding IDs were checked against the real list before it was accepted.") +
+        '<div class="facts"><span>status <b>' + esc(a.status) + "</b></span><span>attempts <b>" + a.attempts + "</b></span><span>invented IDs <b>" + (a.unknown_ids.length || 0) + "</b></span></div>" +
+        '<pre style="white-space:pre-wrap">' + esc(a.text) + "</pre>";
+    }
+  ];
+  function head(title, text) { return '<div class="stage-head"><h3>' + esc(title) + '</h3></div><p class="sub">' + text + "</p>"; }
+  var stageIndex = 0;
+  function renderStage(i, d) {
+    stageIndex = i;
+    var el = document.getElementById("stage");
+    el.innerHTML = STAGES[i](d) + '<div class="nav">' +
+      (i > 0 ? '<button class="btn" data-step="' + (i - 1) + '">&larr; Back</button>' : "<span></span>") +
+      (i < STAGES.length - 1 ? '<button class="btn solid" data-step="' + (i + 1) + '">Next step &rarr;</button>' : '<a class="btn solid" href="check.html">Try it on your board &rarr;</a>') + "</div>";
+    Array.prototype.forEach.call(document.querySelectorAll("#stepper button"), function (b) { b.setAttribute("aria-selected", String(Number(b.dataset.stage) === i)); });
+  }
+  document.getElementById("stepper").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-stage]");
+    if (b) getJSON("pipeline").then(renderStage.bind(null, Number(b.dataset.stage)));
+  });
+  document.getElementById("stage").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-step]");
+    if (b) getJSON("pipeline").then(renderStage.bind(null, Number(b.dataset.step)));
+  });
+
+  /* ---------- check catalog ---------- */
+  var catalog = [], activeCat = "all";
+  function niceName(key) {
+    var unit = /_MM$/.test(key) ? " (mm)" : /_DEG$/.test(key) ? " (degrees)" : /_PER_CM2$/.test(key) ? " (per cm²)" : /FRACTION$/.test(key) ? " (fraction)" : "";
+    var words = key.replace(/_(MM|DEG|PER_CM2)$/, "").toLowerCase().replace(/_/g, " ");
+    return words.charAt(0).toUpperCase() + words.slice(1) + unit;
+  }
+  function niceValue(v) {
+    if (Array.isArray(v)) return v.map(esc).join(", ");
+    if (v && typeof v === "object") return Object.keys(v).map(function (k) { return esc(k) + " " + esc(v[k]); }).join(", ");
+    return esc(v);
+  }
+  function initCatalog(rows) {
+    catalog = rows;
+    var cats = [];
+    rows.forEach(function (r) { if (cats.indexOf(r.category) < 0) cats.push(r.category); });
+    var chips = ['<button class="chip" aria-pressed="true" data-cat="all">All</button>'].concat(cats.map(function (c) {
+      var label = rows.filter(function (r) { return r.category === c; })[0].category_label;
+      return '<button class="chip" aria-pressed="false" data-cat="' + esc(c) + '">' + esc(label) + "</button>";
+    }));
+    document.getElementById("checkChips").innerHTML = chips.join("");
+    renderCatalog();
+  }
+  function renderCatalog() {
+    var q = document.getElementById("checkSearch").value.trim().toLowerCase();
+    var rows = catalog.filter(function (r) {
+      if (activeCat !== "all" && r.category !== activeCat) return false;
+      if (!q) return true;
+      return JSON.stringify(r).toLowerCase().indexOf(q) >= 0;
+    });
+    var fns = {}; catalog.forEach(function (r) { fns[r.module + r.function] = 1; });
+    document.getElementById("checkCount").textContent = "Showing " + rows.length + " of " + catalog.length + " kinds of finding, produced by " + Object.keys(fns).length + " checks.";
+    document.getElementById("checkList").innerHTML = rows.length ? rows.map(function (r) {
+      var th = Object.keys(r.thresholds).map(function (k) { return niceName(k) + ": <b>" + niceValue(r.thresholds[k]) + "</b>"; }).join("<br>") || '<span class="dim">No numeric threshold; the check looks for a condition (for example, a missing pour).</span>';
+      return '<details class="check"><summary><span class="cat">' + esc(r.category_label) + '</span><span class="ttl">' + esc(r.summary) + '</span><span class="meta">' + r.severities.map(function (s) { return sev(s); }).join("") + "</span></summary>" +
+        '<div class="body"><p class="sub" style="margin-top:10px">' + esc(r.explanation) + "</p><dl>" +
+        "<dt>Principle</dt><dd>" + esc(r.principle) + "</dd>" +
+        "<dt>Suggested fix</dt><dd>" + esc(r.suggested_fix) + "</dd>" +
+        "<dt>Thresholds</dt><dd>" + th + "</dd>" +
+        "<dt>Rule weight</dt><dd>" + r.rule_weights.map(function (w) { return w.toFixed(2); }).join(" or ") + (r.rule_weights[0] < 0.5 ? ' <span class="dim">(below 0.5: marked "check by hand")</span>' : "") + "</dd>" +
+        "<dt>Scored in</dt><dd>" + esc(r.area) + " &middot; IDs <code>" + esc(r.id_prefix) + "-001</code> and up</dd>" +
+        '<dt>Source</dt><dd><a href="https://github.com/CyrilKafle/PCBInsight-AI/blob/master/backend/app/analysis/' + esc(r.module) + '.py">' + esc(r.module) + ".py</a> &middot; <code>" + esc(r.function) + "</code></dd>" +
+        "</dl></div></details>";
+    }).join("") : '<p class="empty">No check matches that search.</p>';
+  }
+  document.getElementById("checkSearch").addEventListener("input", function () { if (catalog.length) renderCatalog(); });
+  document.getElementById("checkChips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cat]"); if (!b) return;
+    activeCat = b.dataset.cat;
+    Array.prototype.forEach.call(this.querySelectorAll(".chip"), function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+    renderCatalog();
+  });
+
+  /* ---------- scoring ---------- */
+  function renderScoring(both) {
+    var site = both[0], d = both[1];
+    var order = ["critical", "high", "medium", "low", "info"];
+    document.getElementById("sevPoints").innerHTML = '<table><tbody>' + order.map(function (s) { return "<tr><td>" + sev(s) + '</td><td class="num">' + site.severity_points[s] + (site.severity_points[s] === 1 ? " point" : " points") + "</td></tr>"; }).join("") + "</tbody></table>";
+    var byArea = {};
+    Object.keys(site.category_area).forEach(function (c) { var a = site.category_area[c]; (byArea[a] = byArea[a] || []).push(site.category_labels[c]); });
+    document.getElementById("areaMap").innerHTML = '<table><tbody>' + Object.keys(byArea).map(function (a) { return "<tr><td>" + esc(a) + '</td><td class="sub">' + byArea[a].map(esc).join(", ") + "</td></tr>"; }).join("") +
+      '<tr><td>Documentation</td><td class="sub">no checks yet: N/A, left out of the overall</td></tr></tbody></table>';
+    var rows = d.score.deductions.map(function (x) {
+      return "<tr><td><code>" + esc(x.id) + "</code></td><td>" + esc(x.area) + "</td><td>" + sev(x.severity) + '</td><td class="num">' + x.points + " &times; " + x.weight.toFixed(2) + '</td><td class="num">&minus;' + x.deducted.toFixed(2) + "</td></tr>";
+    }).join("");
+    var totals = {};
+    d.score.deductions.forEach(function (x) { totals[x.area] = (totals[x.area] || 0) + x.deducted; });
+    var evaluated = site.evaluated_areas;
+    var unrounded = evaluated.map(function (a) { return 100 - (totals[a] || 0); });
+    var mean = unrounded.reduce(function (s, v) { return s + v; }, 0) / evaluated.length;
+    document.getElementById("worked").innerHTML =
+      '<div class="table-wrap"><table><thead><tr><th>Finding</th><th>Area</th><th>Severity</th><th class="num">Points &times; weight</th><th class="num">Deducted</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<pre style="margin-top:12px">' + evaluated.map(function (a, i) { return (a + "            ").slice(0, 18) + "100 − " + (totals[a] || 0).toFixed(2) + " = " + unrounded[i].toFixed(2); }).join("\n") +
+      "\n\noverall = (" + unrounded.map(function (v) { return v.toFixed(2); }).join(" + ") + ") / " + evaluated.length + " = " + mean.toFixed(2) + "  →  " + Math.round(mean) +
+      (Math.round(mean) === d.score.overall ? "   (matches the engine)" : "   (engine says " + d.score.overall + ")") + "</pre>";
+  }
+
   show();
 })();
 </script>

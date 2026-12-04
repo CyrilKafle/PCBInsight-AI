@@ -1,0 +1,49 @@
+{
+ "severity_points": {
+  "info": 1.0,
+  "low": 3.0,
+  "medium": 8.0,
+  "high": 15.0,
+  "critical": 25.0
+ },
+ "evaluated_areas": [
+  "Routing",
+  "Power",
+  "Signal Integrity",
+  "Manufacturability",
+  "Placement",
+  "Thermals"
+ ],
+ "category_area": {
+  "routing": "Routing",
+  "power": "Power",
+  "ground": "Power",
+  "differential_pairs": "Signal Integrity",
+  "decoupling": "Power",
+  "placement": "Placement",
+  "manufacturability": "Manufacturability",
+  "thermal": "Thermals",
+  "signal_integrity": "Signal Integrity"
+ },
+ "category_labels": {
+  "routing": "Routing",
+  "power": "Power",
+  "ground": "Ground",
+  "differential_pairs": "Differential pairs",
+  "decoupling": "Decoupling",
+  "placement": "Placement",
+  "manufacturability": "Manufacturability",
+  "thermal": "Thermal",
+  "signal_integrity": "Signal integrity"
+ },
+ "known_limits": [
+  "The 0 to 100 score has no pass threshold. It summarizes deductions and is not a certification.",
+  "Documentation has no checks yet, so it shows N/A and is left out of the overall score. A score of 100 in an area means no deductions were found, not that the area was validated.",
+  "Rule weights are set by hand for each rule. They are not probabilities and have not been calibrated against labelled boards.",
+  "Dangling-end detection compares endpoints to pads, vias and traces within a position tolerance, so it can flag ends that are actually connected. That is why those findings carry a low rule weight.",
+  "Manufacturability checks cover trace width, annular ring and via density only. Silkscreen-over-pad and copper-sliver checks are not implemented.",
+  "Only the .kicad_pcb layout is analyzed. Schematics, netlists, pad shapes and copper arcs are not read; see the input notes for anything skipped on this board."
+ ],
+ "na_sentence": "Areas with no checks show N/A and are left out of the overall score.",
+ "low_weight_line": 0.5
+}
