@@ -236,11 +236,21 @@ details.more ul{color:var(--muted);font-size:14px}
     } else notes.hidden = true;
     if (lastUrl) URL.revokeObjectURL(lastUrl);
     lastUrl = URL.createObjectURL(new Blob([out.html], { type: "text/html" }));
-    frame.srcdoc = out.html;
+    // A fresh frame for every board: reusing one frame for a second report left it blank in some browsers.
+    var fresh = document.createElement("iframe");
+    fresh.id = "frame";
+    fresh.title = "PCBInsight report for " + out.name;
+    fresh.setAttribute("sandbox", "allow-scripts allow-popups");
+    fresh.srcdoc = out.html;
     result.classList.add("show");
+    frame.replaceWith(fresh);
+    frame = fresh;
     setStatus("Done. The report below was generated on this computer.", 100);
-    statusBox.classList.remove("show");
-    result.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Listen only after the frame is in the page, so the report's own load event is the one caught.
+    frame.addEventListener("load", function () {
+      statusBox.classList.remove("show");
+      result.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, { once: true });
   }
 
   document.getElementById("dl").addEventListener("click", function () {
