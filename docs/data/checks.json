@@ -83,6 +83,7 @@
    0.6
   ],
   "thresholds": {
+   "OVERLAP_ANGLE_DEG": 1.0,
    "ACUTE_ANGLE_MAX_DEG": 90.0
   }
  },

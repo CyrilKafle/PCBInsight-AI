@@ -78,6 +78,36 @@ def test_straight_continuation_not_flagged_acute():
     assert _matching(routing.check(board), "Acute-angle") == []
 
 
+def test_tracks_on_different_layers_are_not_a_bend():
+    # Same spot, different copper layers (they meet at a via or through-hole pad).
+    traces = [
+        make_trace("XL", 0, 10, 10, 10, layer="F.Cu"),
+        make_trace("XL", 10, 10, 5.67, 12.5, layer="B.Cu"),
+    ]
+    board = make_board(nets=[make_net("XL", traces=traces)])
+    assert _matching(routing.check(board), "Acute-angle") == []
+
+
+def test_track_doubling_back_on_same_layer_is_not_a_bend():
+    # Seen on KiCad's pic_programmer demo: 0 degrees, the copper overlaps.
+    traces = [
+        make_trace("FOLD", 0, 0, 10, 0),
+        make_trace("FOLD", 0, 0, 4, 0),
+    ]
+    board = make_board(nets=[make_net("FOLD", traces=traces)])
+    assert _matching(routing.check(board), "Acute-angle") == []
+
+
+def test_acute_bend_still_flagged_when_a_via_layer_track_also_meets_there():
+    traces = [
+        make_trace("MIX", 0, 10, 10, 10),
+        make_trace("MIX", 10, 10, 5.67, 12.5),
+        make_trace("MIX", 10, 10, 10, 0, layer="B.Cu"),
+    ]
+    board = make_board(nets=[make_net("MIX", traces=traces)])
+    assert len(_matching(routing.check(board), "Acute-angle")) == 1
+
+
 def test_dangling_stub_flagged():
     board = make_board(nets=[make_net("STUB", traces=[make_trace("STUB", 0, 0, 5, 0)])])
     issues = _matching(routing.check(board), "dangling trace end")

@@ -81,7 +81,7 @@ def test_render_with_no_issues_still_renders_every_view():
 
 
 def test_ai_review_is_rendered_or_absent_message_shown():
-    assert "No AI narrative review" in _render([])
+    assert "No AI review was run for this report" in _render([])
     html = _render([], ai="## Summary\n\nAll good.")
     assert "All good." in html and "No AI narrative review" not in html
 
@@ -316,3 +316,16 @@ def test_ai_note_is_shown_directly_above_the_ai_review_text():
     note = view.index('class="ai-version-note"')
     assert "Captured under formula v1." in view[note:view.index('class="ai-body"')]
     assert 'class="ai-version-note"' not in ir.render(make_board(), [], compute_score([]), "Text.")
+
+
+def test_ai_card_says_not_run_when_no_ai_review():
+    html = _render(ai=None)
+    assert "Not run for this report" in html
+    assert "Written by the LLM layer" not in html
+    assert "No AI review was run for this report" in html
+
+
+def test_ai_card_says_llm_wrote_it_when_ai_review_present():
+    html = _render(ai="The board is fine overall.")
+    assert "Written by the LLM layer" in html
+    assert "Not run for this report" not in html

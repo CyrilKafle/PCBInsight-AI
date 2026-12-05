@@ -14,6 +14,7 @@ LONG_TRACE_CRITICAL_MM = 120.0
 EXCESSIVE_VIA_COUNT = 4
 MAX_REASONABLE_SEGMENTS = 8
 ACUTE_ANGLE_MAX_DEG = 90.0
+OVERLAP_ANGLE_DEG = 1.0  # below this, two tracks overlap rather than bend
 STUB_COMPONENT_PROXIMITY_MM = 3.0
 
 
@@ -101,11 +102,19 @@ def _check_acute_angles(net: Net) -> list[Issue]:
     traces = net.traces
     for i in range(len(traces)):
         for j in range(i + 1, len(traces)):
+            # Tracks on different copper layers that meet at a via or a
+            # through-hole pad do not form a corner, so they are not compared.
+            if traces[i].layer != traces[j].layer:
+                continue
             shared = _shared_endpoint(traces[i], traces[j])
             if shared is None:
                 continue
             angle = _bend_angle_deg(traces[i], traces[j], shared)
             if angle is None or angle >= ACUTE_ANGLE_MAX_DEG:
+                continue
+            # A track that runs back over another on the same layer overlaps it
+            # completely: there is no narrow gap between the two, so no acid trap.
+            if angle < OVERLAP_ANGLE_DEG:
                 continue
             key = (round(shared.x, 3), round(shared.y, 3))
             if key in flagged_points:

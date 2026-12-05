@@ -92,7 +92,7 @@ def render(
     data = _build_data(board, issues, score, groups)
 
     views = {
-        "overview": _view_overview(board, issues, score, groups, demo_note, own_board=brand_label != "demo"),
+        "overview": _view_overview(board, issues, score, groups, demo_note, own_board=brand_label != "demo", has_ai=bool(ai_review)),
         "scores": _view_scores(score, issues, groups),
         "findings": _view_findings(issues, groups),
         "ai-review": _view_ai(ai_review, ai_note, issues),
@@ -367,6 +367,7 @@ def _intro(title: str, body: str) -> str:
 def _view_overview(
     board: Board, issues: list[Issue], score: EngineeringScore, groups: list[list[Issue]], demo_note: str | None,
     own_board: bool = False,
+    has_ai: bool = False,
 ) -> str:
     color = _dark_score_color(score.overall)
     counts = Counter(i.severity for i in issues)
@@ -386,7 +387,11 @@ def _view_overview(
     cards = [
         ("scores", "Scores", f"{score.overall}/100 overall", "Seven subscores and the exact arithmetic behind them. Mark findings as fixed to see the score move."),
         ("findings", "Findings", f"{len(issues)} found &middot; {len(groups)} groups", f"Every problem the engine found ({escape(sev_line)}), with why it matters and how to fix it. Filter by severity or area."),
-        ("ai-review", "AI review", "Written by the LLM layer", "A plain-English summary of the findings. It can only talk about what the engine already found."),
+        (
+            ("ai-review", "AI review", "Written by the LLM layer", "A plain-English summary of the findings. It can only talk about what the engine already found.")
+            if has_ai
+            else ("ai-review", "AI review", "Not run for this report", "No AI was used on this board. This section explains what the optional AI step adds; the findings and score do not depend on it.")
+        ),
         ("board", "Board", f"{len(board.components)} parts &middot; {via_count} vias", "A map of the board with every finding pinned to where it was detected, plus the raw statistics."),
         ("try-it", "Try it", "Type in your own numbers", "Enter a trace width, via size, or capacitor distance and see what the real rule engine says."),
     ]
@@ -736,7 +741,11 @@ def _view_ai(ai_review: str | None, ai_note: str | None = None, issues: list[Iss
         version_note = f'<p class="ai-version-note" role="note">{ai_note}</p>' if ai_note else ""
         body = f'{version_note}{note}<article class="ai-body">{content}</article>'
     else:
-        body = '<p class="muted">No AI narrative review was generated for this report. The findings come entirely from the deterministic check engine.</p>'
+        body = (
+            '<p class="muted">No AI review was run for this report. The findings and score come entirely from the deterministic '
+            "check engine and do not depend on it. The website checker never runs the AI step, so your board stays on your "
+            "computer. The command-line tool can add it with <code>pcbinsight review --ai</code> and your own API key.</p>"
+        )
     return f'<h2 id="h-ai-review"><span class="h-label ai-label">03</span> AI review</h2>{intro}{flow}{body}'
 
 
