@@ -152,7 +152,6 @@ docs/                Architecture notes, screenshots, example reports
 - Phase 3 complete: AI narrative review reads as specific engineering commentary on the actual uploaded board, not generic text; chat panel answers reference the board's real findings.
 - Phase 4 complete: a polished local dashboard a reviewer could plausibly mistake for an internal company tool; PDF export works.
 - A public solo GitHub repo with commit history showing the phase-by-phase build, discussable in terms of architecture, parsing approach, engineering heuristics, and the AI-augments-not-replaces boundary.
-- Running skills-log (`SKILLS_LOG.md`) tracking new tools/concepts learned, feeding resume updates into the InternPilot project.
 
 ## Open Questions
 
